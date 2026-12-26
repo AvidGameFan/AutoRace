@@ -1,5 +1,5 @@
-export function initialCar() {
-  return { x: 0, z: 15, heading: 0, speed: 0 };
+export function initialCar(start = { x: 0, z: 15, heading: 0 }) {
+  return { x: start.x, z: start.z, heading: start.heading, speed: 0, wallContact: false };
 }
 
 export function stepCar(car, input, dt) {

@@ -3,6 +3,9 @@ import './style.css';
 import { actions, defaults, gamepadOptions, readActions } from './input.js';
 import { initialCar, stepCar } from './driving.js';
 import { createCar } from './car.js';
+import { applyTrackLimits, createTrack, meadowCircuit } from './track.js';
+import { createTrackScene } from './track-scene.js';
+import { advanceRace, createRace, formatTime, startRace } from './race.js';
 
 const $ = (selector) => document.querySelector(selector);
 const labels = {
@@ -17,7 +20,9 @@ let capturing = null;
 let padSignature = '';
 let previousActions = {};
 const pendingActions = new Set();
-let car = initialCar();
+const track = createTrack(meadowCircuit);
+let car = initialCar(track.start);
+let race = createRace(track);
 
 function showBindingStatus(message) {
   $('#binding-status').textContent = message;
@@ -198,37 +203,11 @@ const sunlight = new THREE.DirectionalLight(0xffffff, 1.8);
 sunlight.position.set(-20, 40, 15);
 scene.add(sunlight);
 const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 250);
-const material = (color) => new THREE.MeshStandardMaterial({ color, flatShading: true });
-const grass = material(0x84a570);
-const road = material(0x555f60);
-const stripe = material(0xead6a1);
-const bark = material(0x7d6951);
-const foliage = material(0x4f8063);
-
-function box(width, height, depth, mat, x, y, z, parent = scene) {
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, height, depth), mat);
-  mesh.position.set(x, y, z);
-  parent.add(mesh);
-  return mesh;
-}
-
-box(300, 0.2, 300, grass, 0, -0.2, 0);
-box(24, 0.05, 180, road, 0, -0.04, 0);
-for (const x of [-11.2, 11.2]) box(0.16, 0.04, 180, stripe, x, 0.01, 0);
-for (let z = -85; z <= 85; z += 10) box(0.35, 0.04, 4, stripe, 0, 0.01, z);
-for (let z = -80; z <= 80; z += 16) {
-  for (const side of [-1, 1]) {
-    const x = side * (18 + ((z + 80) % 3) * 2);
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.6, 3, 10), bark);
-    trunk.position.set(x, 1.5, z);
-    scene.add(trunk);
-    const crown = new THREE.Mesh(new THREE.ConeGeometry(3, 6, 10), foliage);
-    crown.position.set(x, 6, z);
-    scene.add(crown);
-  }
-}
+scene.add(createTrackScene(track));
 const { vehicle, wheels } = createCar();
 scene.add(vehicle);
+$('#track-name').textContent = track.name;
+$('#race-mode').textContent = `${track.laps} LAP TIME TRIAL`;
 
 function resize() {
   const { clientWidth, clientHeight } = viewport;
@@ -253,15 +232,22 @@ function frame(time) {
   }
   previousActions = input;
   while (accumulator >= fixedStep) {
-    if (pendingActions.has('restart')) car = initialCar();
+    if (pendingActions.has('restart')) {
+      car = initialCar(track.start);
+      race = createRace(track);
+    }
     if (pendingActions.has('recover')) {
-      car.speed = 0;
-      car.heading = 0;
-      car.x = 0;
-      car.z = Math.max(-80, Math.min(80, car.z));
+      car = initialCar(race.recovery);
     }
     pendingActions.clear();
-    stepCar(car, input, fixedStep);
+    if (race.status === 'ready' && input.accelerate > 0.05) startRace(race, time / 1000);
+    if (race.status === 'racing') {
+      const previous = { x: car.x, z: car.z };
+      stepCar(car, input, fixedStep);
+      applyTrackLimits(track, car, fixedStep);
+      advanceRace(race, track, previous, car, time / 1000);
+      if (race.status === 'finished') car.speed = 0;
+    }
     accumulator -= fixedStep;
   }
   vehicle.position.set(car.x, 0, car.z);
@@ -272,7 +258,21 @@ function frame(time) {
   camera.lookAt(car.x, 1, car.z);
   renderer.render(scene, camera);
   $('#speed').textContent = String(Math.round(car.speed * 3.6));
+  $('#lap').textContent = `${Math.min(race.completedLaps.length + 1, track.laps)} / ${track.laps}`;
+  const endTime = race.finishedAt ?? time / 1000;
+  $('#elapsed').textContent = formatTime(race.startedAt === null ? 0 : endTime - race.startedAt);
+  const stateMessage = race.status === 'ready'
+    ? 'Ready — accelerate to start'
+    : race.status === 'finished'
+      ? 'Finished! Press restart to race again.'
+      : race.startedLap ? `Next checkpoint: ${race.nextGate || 'finish'}` : 'Cross the start line';
+  if ($('#race-state').textContent !== stateMessage) $('#race-state').textContent = stateMessage;
+  $('#lap-times').textContent = race.completedLaps.map((lap, index) => `Lap ${index + 1}: ${formatTime(lap)}`).join('  ·  ');
   $('#input-display').textContent = `STEER ${(input.right - input.left).toFixed(2)}  /  GAS ${Math.round(input.accelerate * 100)}%  /  BRAKE ${Math.round(input.brake * 100)}%`;
 }
-camera.position.set(0, 5.2, 24);
+camera.position.set(
+  car.x + Math.sin(car.heading) * 9,
+  5.2,
+  car.z + Math.cos(car.heading) * 9,
+);
 requestAnimationFrame(frame);

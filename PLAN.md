@@ -11,11 +11,12 @@ the actual hardware.
 
 ## Current progress
 
-- The project foundation and a free-drive input prototype are implemented.
+- The project foundation, input prototype, and three-lap Meadow Circuit time
+  trial are implemented. Track data is separate from the race logic so more
+  circuits can be added later.
 - Keyboard controls and simulated gamepad input have been tested in a browser;
   physical gamepad compatibility still needs verification.
-- The closed track, lap timing, collisions, and complete race flow remain
-  future milestones.
+- Additional tracks, presentation polish, and opponents remain future work.
 
 ## Initial scope
 

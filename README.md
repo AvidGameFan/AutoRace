@@ -1,7 +1,7 @@
 # Auto Race
 
-An early browser-based arcade driving prototype. The current build is a free
-drive test area, not yet a complete race; see [PLAN.md](PLAN.md) for milestones.
+An early browser-based arcade driving game with a three-lap time trial on
+Meadow Circuit. See [PLAN.md](PLAN.md) for planned milestones.
 
 ## Run
 
@@ -27,13 +27,28 @@ Open the local address printed by Vite. Run `npm test` for automated tests and
 
 Use the controls panel to remap individual keys, gamepad buttons, and
 positive or negative axis directions. Settings are saved in browser storage
-when available. Recovery returns the car to the center of the test area and
-stops it; restart returns it to its original position.
+when available. Accelerate to start the timer, then cross the start line and
+complete three laps. You must cross the checkpoints in order and in the correct
+direction; pale green lines mark them across the road. The timer continues if
+the browser tab loses focus.
+
+Recovery stops the car at the last valid checkpoint, or at the starting
+position if none has been crossed; it does not advance race progress. Restart
+clears the run and returns to the starting position. The sandy runoff slows
+the car, and barrier impacts nudge it back toward the circuit.
 
 Connect a gamepad and press a button if it is not immediately detected. Select
 the desired gamepad in the panel. Non-standard controllers may need their
 bindings configured manually. Browser and hardware compatibility varies; wheel
 support and force feedback have not yet been implemented or tested.
+
+## Tracks
+
+The circuit is generated from the track definition in `src/track.js`: its
+control points, road and runoff widths, and lap count. Rendering, collision,
+checkpoints, and recovery use the resulting track data, so another definition
+can be added without rewriting the race logic. The prototype currently starts
+Meadow Circuit directly; a track-selection interface is not yet implemented.
 
 ## Dependencies and licenses
 
