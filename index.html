@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#111c29" />
+    <title>Auto Race — Driving Prototype</title>
+  </head>
+  <body>
+    <div id="app">
+      <main class="layout">
+        <section class="game-panel" aria-label="Driving area">
+          <div class="game-heading">
+            <div><p class="eyebrow">AUTO RACE / PROTOTYPE 01</p><h1>Test drive</h1></div>
+            <span class="badge">FREE DRIVE</span>
+          </div>
+          <div id="viewport" class="viewport">
+            <div class="hud"><span>SPEED</span><strong id="speed">0</strong><small>KM/H</small></div>
+            <div class="viewport-tip">Find your line. Take it for a spin.</div>
+            <div id="render-error" class="render-error" hidden></div>
+          </div>
+          <div class="game-footer"><span>ARCADE HANDLING</span><span>NO LAP TIMER YET</span></div>
+        </section>
+        <aside class="sidebar">
+          <p class="eyebrow">THE GARAGE</p>
+          <h2>Controls</h2>
+          <p class="intro">Drive with your keyboard or connect a gamepad. Select a binding to change it.</p>
+          <label class="field-label" for="gamepad">ACTIVE GAMEPAD</label>
+          <select id="gamepad"><option value="">No gamepad connected</option></select>
+          <p id="gamepad-status" class="status" role="status">Connect a gamepad and press a button to detect it.</p>
+          <div class="binding-header"><span>ACTION</span><span>KEYBOARD</span><span>GAMEPAD</span></div>
+          <div id="bindings" class="bindings"></div>
+          <p id="binding-status" class="status" role="status">Click a keyboard binding, then press a key. Escape cancels.</p>
+          <button id="defaults" class="secondary" type="button">Restore defaults</button>
+          <div class="input-monitor">
+            <div class="monitor-title"><span>LIVE INPUT</span><span class="live-dot">●</span></div>
+            <div id="input-display">STEER 0.00 &nbsp; / &nbsp; GAS 0% &nbsp; / &nbsp; BRAKE 0%</div>
+          </div>
+          <p class="footnote">Wheel support, lap timing, and opponents are planned for later.</p>
+        </aside>
+      </main>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

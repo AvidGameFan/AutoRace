@@ -1,0 +1,41 @@
+:root { font-family: "Segoe UI", sans-serif; color: #e8f0ed; background: #101923; font-synthesis: none; }
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; }
+button, select { font: inherit; }
+.layout { max-width: 1600px; margin: auto; padding: 32px; display: grid; grid-template-columns: minmax(0, 1fr) 370px; gap: 24px; }
+.game-panel, .sidebar { background: #192633; border: 1px solid #304251; border-radius: 12px; }
+.game-panel { min-width: 0; padding: 24px; }
+.game-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.eyebrow, .field-label, .binding-header, .monitor-title, .game-footer { color: #91a9ad; font-size: 11px; font-weight: 700; letter-spacing: .13em; }
+.eyebrow { color: #eea768; margin: 0 0 8px; }
+h1, h2 { margin: 0; letter-spacing: -.04em; }
+h1 { font-size: 30px; } h2 { font-size: 25px; }
+.badge { border: 1px solid #55786d; border-radius: 20px; color: #a4d5b9; font-size: 10px; font-weight: 700; letter-spacing: .12em; padding: 8px 11px; }
+.viewport { position: relative; overflow: hidden; background: #a8c9c4; border-radius: 7px; height: min(65vh, 650px); min-height: 360px; }
+.viewport canvas { display: block; width: 100%; height: 100%; }
+.hud { position: absolute; top: 18px; left: 18px; display: grid; background: #182b36e8; padding: 10px 16px; border-left: 3px solid #edaa6c; }
+.hud span, .hud small { font-size: 9px; font-weight: 700; letter-spacing: .15em; color: #a8c2bf; }
+.hud strong { font-size: 30px; line-height: 1.1; }
+.viewport-tip { position: absolute; bottom: 17px; left: 18px; color: #fff; text-shadow: 0 1px 5px #172525; font-size: 12px; }
+.render-error { position: absolute; inset: 0; padding: 30px; background: #182b36; color: #fff; }
+.game-footer { display: flex; justify-content: space-between; margin-top: 17px; }
+.sidebar { padding: 25px; align-self: start; }
+.intro, .status, .footnote { line-height: 1.5; color: #a8b9bc; font-size: 13px; }
+.intro { margin: 12px 0 25px; }
+.field-label { display: block; margin-bottom: 8px; }
+select, .key-button { min-width: 0; width: 100%; color: #ecf4ee; background: #253743; border: 1px solid #47606a; border-radius: 5px; padding: 8px; }
+select:focus-visible, button:focus-visible { outline: 2px solid #f4ba7f; outline-offset: 2px; }
+.status { min-height: 20px; font-size: 11px; margin: 8px 0 18px; }
+.binding-header, .binding-row { display: grid; grid-template-columns: 1fr 86px 104px; gap: 8px; align-items: center; }
+.binding-header { font-size: 9px; padding: 0 0 8px; }
+.binding-row { border-top: 1px solid #304451; padding: 7px 0; font-size: 12px; }
+.binding-row select, .key-button { font-size: 11px; padding: 7px 5px; }
+.key-button { cursor: pointer; }
+.key-button.capturing { border-color: #efad70; color: #ffd2a1; }
+.secondary { background: transparent; color: #d6e5df; border: 1px solid #58716f; border-radius: 5px; padding: 8px 12px; cursor: pointer; font-size: 12px; }
+.input-monitor { margin-top: 24px; border: 1px solid #3a5557; border-radius: 6px; background: #1b302f; padding: 13px; }
+.monitor-title { display: flex; justify-content: space-between; margin-bottom: 10px; }
+.live-dot { color: #8bd1a3; } #input-display { color: #b6daca; font-size: 10px; font-weight: 700; }
+.footnote { margin: 20px 0 0; font-size: 11px; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; padding: 16px; } .viewport { height: 55vh; } }
+@media (max-width: 480px) { .game-panel, .sidebar { padding: 16px; } .viewport { min-height: 280px; } .badge { display: none; } }
