@@ -2,12 +2,14 @@ import * as THREE from 'three';
 
 export function createTrackScene(track) {
   const group = new THREE.Group();
-  const grass = new THREE.MeshStandardMaterial({ color: 0x84a570, flatShading: true });
-  const road = new THREE.MeshStandardMaterial({ color: 0x555f60, side: THREE.DoubleSide });
-  const runoff = new THREE.MeshStandardMaterial({ color: 0xa59c79, side: THREE.DoubleSide });
-  const rail = new THREE.MeshStandardMaterial({ color: 0xe7d7b6, side: THREE.DoubleSide });
+  const grass = new THREE.MeshStandardMaterial({ color: 0x84a570, roughness: 1, flatShading: true });
+  const road = new THREE.MeshStandardMaterial({ color: 0x555f60, roughness: 0.94, side: THREE.DoubleSide });
+  const runoff = new THREE.MeshStandardMaterial({ color: 0xa59c79, roughness: 1, side: THREE.DoubleSide });
+  const rail = new THREE.MeshStandardMaterial({ color: 0xe7d7b6, roughness: 0.78, side: THREE.DoubleSide });
   const white = new THREE.MeshStandardMaterial({ color: 0xf0e3c9 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x293d3d });
+  const curbRed = new THREE.MeshStandardMaterial({ color: 0xc86650, roughness: 0.82 });
+  const hillMaterial = new THREE.MeshStandardMaterial({ color: 0x718b68, roughness: 1, flatShading: true });
   const checkpoint = new THREE.MeshStandardMaterial({ color: 0x9dc8b6 });
   const bark = new THREE.MeshStandardMaterial({ color: 0x7d6951, flatShading: true });
   const foliage = new THREE.MeshStandardMaterial({ color: 0x4f8063, flatShading: true });
@@ -15,6 +17,7 @@ export function createTrackScene(track) {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), grass);
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.12;
+  ground.receiveShadow = true;
   group.add(ground);
 
   const normals = track.points.map((point, i) => {
@@ -38,7 +41,9 @@ export function createTrackScene(track) {
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
-    group.add(new THREE.Mesh(geometry, material));
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.receiveShadow = true;
+    group.add(mesh);
   }
 
   const barrier = track.halfWidth + track.runoffWidth;
@@ -63,7 +68,40 @@ export function createTrackScene(track) {
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
     geometry.setIndex(indices);
     geometry.computeVertexNormals();
-    group.add(new THREE.Mesh(geometry, rail));
+    const mesh = new THREE.Mesh(geometry, rail);
+    mesh.castShadow = true;
+    group.add(mesh);
+  }
+
+  for (let i = 0; i < track.points.length; i += 4) {
+    const point = track.points[i];
+    const next = track.points[(i + 1) % track.points.length];
+    const angle = Math.atan2(next.x - point.x, next.z - point.z);
+    for (const side of [-1, 1]) {
+      const curb = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.055, 1.25), (i / 4) % 2 ? curbRed : white);
+      curb.position.set(
+        point.x + normals[i].x * (track.halfWidth - 0.38) * side,
+        0.035,
+        point.z + normals[i].z * (track.halfWidth - 0.38) * side,
+      );
+      curb.rotation.y = angle;
+      curb.receiveShadow = true;
+      group.add(curb);
+    }
+  }
+
+  for (let i = 0; i < track.points.length; i += 8) {
+    const point = track.points[i];
+    for (const side of [-1, 1]) {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.9, 0.18), white);
+      post.position.set(
+        point.x + normals[i].x * (barrier - 0.25) * side,
+        0.4,
+        point.z + normals[i].z * (barrier - 0.25) * side,
+      );
+      post.castShadow = true;
+      group.add(post);
+    }
   }
 
   const start = track.gates[0];
@@ -96,9 +134,19 @@ export function createTrackScene(track) {
     const z = point.z + normal.z * distance;
     const trunk = new THREE.Mesh(trunkGeometry, bark);
     trunk.position.set(x, 1.5, z);
+    trunk.castShadow = true;
     const crown = new THREE.Mesh(crownGeometry, foliage);
     crown.position.set(x, 6, z);
+    crown.castShadow = true;
     group.add(trunk, crown);
+  }
+
+  for (let i = 0; i < 18; i++) {
+    const angle = (i / 18) * Math.PI * 2;
+    const radius = 150 + (i % 3) * 12;
+    const hill = new THREE.Mesh(new THREE.ConeGeometry(20 + (i % 4) * 4, 18 + (i % 3) * 5, 7), hillMaterial);
+    hill.position.set(Math.sin(angle) * radius, 6, Math.cos(angle) * radius);
+    group.add(hill);
   }
   return group;
 }

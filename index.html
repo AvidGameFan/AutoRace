@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#111c29" />
-    <title>Auto Race — Driving Prototype</title>
+    <title>Auto Race — Meadow Circuit</title>
   </head>
   <body>
     <div id="app">
@@ -20,7 +20,15 @@
             <div id="race-state" class="viewport-tip" role="status">Ready — accelerate to start</div>
             <div id="render-error" class="render-error" hidden></div>
           </div>
-          <div class="game-footer"><span>ARCADE HANDLING</span><span id="lap-times"></span></div>
+          <div class="game-footer">
+            <span>ARCADE HANDLING</span>
+            <span id="lap-times" aria-live="polite"></span>
+            <div class="race-actions">
+              <button id="start" class="primary" type="button">Start</button>
+              <button id="restart" class="secondary" type="button">Restart</button>
+              <button id="recover" class="secondary" type="button">Recover</button>
+            </div>
+          </div>
         </section>
         <aside class="sidebar">
           <p class="eyebrow">THE GARAGE</p>
@@ -37,6 +45,18 @@
             <div class="monitor-title"><span>LIVE INPUT</span><span class="live-dot">●</span></div>
             <div id="input-display">STEER 0.00 &nbsp; / &nbsp; GAS 0% &nbsp; / &nbsp; BRAKE 0%</div>
           </div>
+          <section class="settings" aria-labelledby="settings-heading">
+            <h3 id="settings-heading">Driving &amp; Audio</h3>
+            <label class="setting-row" for="sensitivity">
+              <span>Steering sensitivity</span><output id="sensitivity-value" for="sensitivity">100%</output>
+            </label>
+            <input id="sensitivity" type="range" min="50" max="150" step="5" value="100" />
+            <label class="setting-row" for="volume">
+              <span>Audio volume</span><output id="volume-value" for="volume">60%</output>
+            </label>
+            <input id="volume" type="range" min="0" max="100" step="5" value="60" />
+            <p id="audio-status" class="status" role="status">Audio starts after your first interaction.</p>
+          </section>
           <p class="footnote">Wheel support and opponents are planned for later.</p>
         </aside>
       </main>

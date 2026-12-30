@@ -37,6 +37,13 @@ position if none has been crossed; it does not advance race progress. Restart
 clears the run and returns to the starting position. The sandy runoff slows
 the car, and barrier impacts nudge it back toward the circuit.
 
+The on-screen Start, Restart, and Recover buttons provide mouse-accessible race
+controls. Steering sensitivity and audio volume are adjustable in the garage
+and saved in browser storage. Audio is synthesized by the browser and becomes
+available after the first interaction; it includes an engine tone, barrier
+impacts, and interface cues. The scene uses soft directional shadows, roadside
+curbing, and a muted low-poly landscape.
+
 Connect a gamepad and press a button if it is not immediately detected. Select
 the desired gamepad in the panel. Non-standard controllers may need their
 bindings configured manually. Browser and hardware compatibility varies; wheel

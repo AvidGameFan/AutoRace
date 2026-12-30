@@ -16,6 +16,8 @@ the actual hardware.
   circuits can be added later.
 - Keyboard controls and simulated gamepad input have been tested in a browser;
   physical gamepad compatibility still needs verification.
+- Step 4 adds the retro scene polish, mouse-accessible race controls, adjustable
+  steering and audio, and synthesized feedback.
 - Additional tracks, presentation polish, and opponents remain future work.
 
 ## Initial scope
@@ -82,7 +84,7 @@ to work after reconnecting a controller.
 **Done when:** A player can complete a timed multi-lap run, restart it, and
 recover after leaving the track without gaining an unintended lap.
 
-### 4. Retro presentation
+### 4. Retro presentation (complete)
 
 - Refine the car, track, and scenery with stylized models and curved surfaces
   where they improve the design.

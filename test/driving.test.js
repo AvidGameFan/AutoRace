@@ -13,6 +13,17 @@ test('driving accelerates, steers, and brakes without reversing', () => {
   assert.equal(car.speed, 0);
 });
 
+test('steering sensitivity scales turn response for both input types', () => {
+  const normal = initialCar({ x: 0, z: 0, heading: 0 });
+  const sensitive = initialCar({ x: 0, z: 0, heading: 0 });
+  normal.speed = 12;
+  sensitive.speed = 12;
+  const input = { left: 1, right: 0, accelerate: 0, brake: 0 };
+  stepCar(normal, { ...input, sensitivity: 0.5 }, 0.1);
+  stepCar(sensitive, { ...input, sensitivity: 1.5 }, 0.1);
+  assert.ok(sensitive.heading > normal.heading);
+});
+
 test('gamepad bindings honor directional axes and dead zones', () => {
   const pad = { axes: [-0.5], buttons: [{ value: 0.7 }] };
   assert.ok(bindingValue('axis:0:-1', pad) > 0);

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import './style.css';
+import { createAudio } from './audio.js';
 import { actions, defaults, gamepadOptions, readActions } from './input.js';
 import { initialCar, stepCar } from './driving.js';
 import { createCar } from './car.js';
@@ -15,6 +16,7 @@ const labels = {
 const keys = new Set();
 const bindings = structuredClone(defaults);
 const storageKey = 'auto-race-controls-v1';
+const settingsKey = 'auto-race-settings-v1';
 let selectedPad = null;
 let capturing = null;
 let padSignature = '';
@@ -23,6 +25,44 @@ const pendingActions = new Set();
 const track = createTrack(meadowCircuit);
 let car = initialCar(track.start);
 let race = createRace(track);
+let sensitivity = 100;
+let volume = 60;
+
+const audio = createAudio((error) => {
+  $('#audio-status').textContent = `Audio unavailable: ${error.message}`;
+});
+
+function activateAudio() {
+  try {
+    audio.initialize();
+    $('#audio-status').textContent = volume === 0 ? 'Audio muted.' : 'Audio ready.';
+  } catch (error) {
+    $('#audio-status').textContent = `Audio unavailable: ${error.message}`;
+  }
+}
+
+function loadSettings() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(settingsKey) || 'null');
+    if (Number.isFinite(saved?.sensitivity)) sensitivity = Math.max(50, Math.min(150, saved.sensitivity));
+    if (Number.isFinite(saved?.volume)) volume = Math.max(0, Math.min(100, saved.volume));
+  } catch (error) {
+    $('#audio-status').textContent = `Could not load saved settings: ${error.message}`;
+  }
+  $('#sensitivity').value = String(sensitivity);
+  $('#sensitivity-value').value = `${sensitivity}%`;
+  $('#volume').value = String(volume);
+  $('#volume-value').value = `${volume}%`;
+  audio.setVolume(volume / 100);
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem(settingsKey, JSON.stringify({ sensitivity, volume }));
+  } catch (error) {
+    $('#audio-status').textContent = `Could not save settings: ${error.message}`;
+  }
+}
 
 function showBindingStatus(message) {
   $('#binding-status').textContent = message;
@@ -142,7 +182,30 @@ $('#defaults').addEventListener('click', () => {
   renderBindings(activePad(connectedPads()));
 });
 
+$('#sensitivity').addEventListener('input', (event) => {
+  sensitivity = Number(event.target.value);
+  $('#sensitivity-value').value = `${sensitivity}%`;
+  saveSettings();
+});
+$('#volume').addEventListener('input', (event) => {
+  volume = Number(event.target.value);
+  $('#volume-value').value = `${volume}%`;
+  audio.setVolume(volume / 100);
+  $('#audio-status').textContent = volume === 0 ? 'Audio muted.' : 'Audio volume updated.';
+  saveSettings();
+});
+window.addEventListener('pointerdown', activateAudio, { once: true });
+
+for (const action of ['start', 'restart', 'recover']) {
+  $(`#${action}`).addEventListener('click', () => {
+    activateAudio();
+    audio.interfaceSound();
+    pendingActions.add(action);
+  });
+}
+
 window.addEventListener('keydown', (event) => {
+  activateAudio();
   if (capturing) {
     event.preventDefault();
     if (event.code !== 'Escape') {
@@ -180,6 +243,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 loadBindings();
+loadSettings();
 renderBindings(null);
 
 const viewport = $('#viewport');
@@ -193,16 +257,29 @@ try {
   throw error;
 }
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
 renderer.setClearColor(0xa6c9c4);
 viewport.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0xa6c9c4, 65, 155);
-scene.add(new THREE.HemisphereLight(0xfff0cf, 0x536d61, 2.1));
-const sunlight = new THREE.DirectionalLight(0xffffff, 1.8);
-sunlight.position.set(-20, 40, 15);
+scene.fog = new THREE.Fog(0xa6c9c4, 90, 215);
+scene.add(new THREE.HemisphereLight(0xfff0cf, 0x536d61, 1.8));
+const sunlight = new THREE.DirectionalLight(0xffe6c6, 2.4);
+sunlight.position.set(-35, 55, 25);
+sunlight.castShadow = true;
+sunlight.shadow.mapSize.set(2048, 2048);
+sunlight.shadow.camera.left = -110;
+sunlight.shadow.camera.right = 110;
+sunlight.shadow.camera.top = 110;
+sunlight.shadow.camera.bottom = -110;
+sunlight.shadow.camera.near = 1;
+sunlight.shadow.camera.far = 180;
+sunlight.shadow.bias = -0.00025;
 scene.add(sunlight);
-const camera = new THREE.PerspectiveCamera(52, 1, 0.1, 250);
+const camera = new THREE.PerspectiveCamera(56, 1, 0.1, 300);
 scene.add(createTrackScene(track));
 const { vehicle, wheels } = createCar();
 scene.add(vehicle);
@@ -228,10 +305,14 @@ function frame(time) {
   accumulator += elapsed;
   const input = readActions(keys, updatePads(), bindings);
   for (const action of ['restart', 'recover']) {
-    if (input[action] > 0.5 && !(previousActions[action] > 0.5)) pendingActions.add(action);
+    if (input[action] > 0.5 && !(previousActions[action] > 0.5)) {
+      pendingActions.add(action);
+      audio.interfaceSound();
+    }
   }
   previousActions = input;
   while (accumulator >= fixedStep) {
+    if (pendingActions.has('start') && race.status === 'ready') startRace(race, time / 1000);
     if (pendingActions.has('restart')) {
       car = initialCar(track.start);
       race = createRace(track);
@@ -243,8 +324,10 @@ function frame(time) {
     if (race.status === 'ready' && input.accelerate > 0.05) startRace(race, time / 1000);
     if (race.status === 'racing') {
       const previous = { x: car.x, z: car.z };
-      stepCar(car, input, fixedStep);
+      stepCar(car, { ...input, sensitivity: sensitivity / 100 }, fixedStep);
+      const wasInContact = car.wallContact;
       applyTrackLimits(track, car, fixedStep);
+      if (!wasInContact && car.wallContact) audio.collisionSound();
       advanceRace(race, track, previous, car, time / 1000);
       if (race.status === 'finished') car.speed = 0;
     }
@@ -253,10 +336,11 @@ function frame(time) {
   vehicle.position.set(car.x, 0, car.z);
   vehicle.rotation.y = car.heading;
   for (const wheel of wheels) wheel.rotation.x -= car.speed * elapsed / 0.43;
-  const desired = new THREE.Vector3(Math.sin(car.heading) * 9, 5.2, Math.cos(car.heading) * 9).add(vehicle.position);
+  const desired = new THREE.Vector3(Math.sin(car.heading) * 10, 6.4, Math.cos(car.heading) * 10).add(vehicle.position);
   camera.position.lerp(desired, 1 - Math.exp(-5 * elapsed));
-  camera.lookAt(car.x, 1, car.z);
+  camera.lookAt(car.x, 0.9, car.z);
   renderer.render(scene, camera);
+  audio.update(car.speed, input.accelerate, input.brake);
   $('#speed').textContent = String(Math.round(car.speed * 3.6));
   $('#lap').textContent = `${Math.min(race.completedLaps.length + 1, track.laps)} / ${track.laps}`;
   const endTime = race.finishedAt ?? time / 1000;
@@ -267,12 +351,13 @@ function frame(time) {
       ? 'Finished! Press restart to race again.'
       : race.startedLap ? `Next checkpoint: ${race.nextGate || 'finish'}` : 'Cross the start line';
   if ($('#race-state').textContent !== stateMessage) $('#race-state').textContent = stateMessage;
+  $('#start').disabled = race.status !== 'ready';
   $('#lap-times').textContent = race.completedLaps.map((lap, index) => `Lap ${index + 1}: ${formatTime(lap)}`).join('  ·  ');
   $('#input-display').textContent = `STEER ${(input.right - input.left).toFixed(2)}  /  GAS ${Math.round(input.accelerate * 100)}%  /  BRAKE ${Math.round(input.brake * 100)}%`;
 }
 camera.position.set(
-  car.x + Math.sin(car.heading) * 9,
-  5.2,
-  car.z + Math.cos(car.heading) * 9,
+  car.x + Math.sin(car.heading) * 10,
+  6.4,
+  car.z + Math.cos(car.heading) * 10,
 );
 requestAnimationFrame(frame);

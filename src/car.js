@@ -127,6 +127,12 @@ export function createCar() {
   shadow.scale.set(1.35, 2.45, 1);
   shadow.position.y = 0.035;
   vehicle.add(shadow);
+  vehicle.traverse((object) => {
+    if (object.isMesh && object !== shadow) {
+      object.castShadow = true;
+      object.receiveShadow = true;
+    }
+  });
 
   return { vehicle, wheels };
 }
