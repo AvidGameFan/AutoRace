@@ -32,10 +32,11 @@ export function createAudio(onError) {
     if (master && context) master.gain.setTargetAtTime(volume, context.currentTime, 0.03);
   }
 
-  function update(speed, throttle, braking) {
+  function update(speed, throttle, braking, racing) {
     if (!context || context.state !== 'running') return;
     engine.frequency.setTargetAtTime(42 + speed * 7 + throttle * 32, context.currentTime, 0.06);
-    engineGain.gain.setTargetAtTime(0.018 + throttle * 0.035 + braking * 0.008, context.currentTime, 0.08);
+    const level = racing ? 0.018 + throttle * 0.035 + braking * 0.008 : 0;
+    engineGain.gain.setTargetAtTime(level, context.currentTime, 0.08);
   }
 
   function tone(startFrequency, endFrequency, duration, type, loudness) {

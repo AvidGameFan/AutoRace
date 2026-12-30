@@ -340,7 +340,7 @@ function frame(time) {
   camera.position.lerp(desired, 1 - Math.exp(-5 * elapsed));
   camera.lookAt(car.x, 0.9, car.z);
   renderer.render(scene, camera);
-  audio.update(car.speed, input.accelerate, input.brake);
+  audio.update(car.speed, input.accelerate, input.brake, race.status === 'racing');
   $('#speed').textContent = String(Math.round(car.speed * 3.6));
   $('#lap').textContent = `${Math.min(race.completedLaps.length + 1, track.laps)} / ${track.laps}`;
   const endTime = race.finishedAt ?? time / 1000;
