@@ -78,7 +78,12 @@ export function nearestTrackPoint(track, position) {
 
 export function applyTrackLimits(track, car, dt) {
   const nearest = nearestTrackPoint(track, car);
-  if (nearest.distance > track.halfWidth) car.speed *= Math.exp(-0.75 * dt);
+  car.onRunoff = nearest.distance > track.halfWidth;
+  if (car.onRunoff) {
+    const slowdown = Math.exp(-0.75 * dt);
+    car.velocityX *= slowdown;
+    car.velocityZ *= slowdown;
+  }
   const limit = track.halfWidth + track.runoffWidth - 1.2;
   if (car.wallContact && nearest.distance < limit - 1.5) car.wallContact = false;
   if (nearest.distance > limit) {
@@ -89,19 +94,29 @@ export function applyTrackLimits(track, car, dt) {
     car.z = nearest.z + normalZ * clearance;
     const directionX = -Math.sin(car.heading);
     const directionZ = -Math.cos(car.heading);
-    const outward = directionX * normalX + directionZ * normalZ;
-    if (!car.wallContact && outward > 0 && car.speed > 0) {
-      const reboundX = directionX - 1.35 * outward * normalX;
-      const reboundZ = directionZ - 1.35 * outward * normalZ;
-      const desiredHeading = Math.atan2(-reboundX, -reboundZ);
-      const turn = Math.atan2(Math.sin(desiredHeading - car.heading), Math.cos(desiredHeading - car.heading));
-      const maxTurn = 0.5 * Math.PI / 180;
-      car.heading += Math.max(-maxTurn, Math.min(maxTurn, turn));
-      car.speed *= 0.65;
-      car.wallContact = true;
+    const outwardVelocity = car.velocityX * normalX + car.velocityZ * normalZ;
+    if (outwardVelocity > 0) {
+      car.velocityX -= outwardVelocity * normalX;
+      car.velocityZ -= outwardVelocity * normalZ;
+      if (!car.wallContact) {
+        const outwardHeading = directionX * normalX + directionZ * normalZ;
+        if (outwardHeading > 0) {
+          const reboundX = directionX - 1.35 * outwardHeading * normalX;
+          const reboundZ = directionZ - 1.35 * outwardHeading * normalZ;
+          const desiredHeading = Math.atan2(-reboundX, -reboundZ);
+          const turn = Math.atan2(Math.sin(desiredHeading - car.heading), Math.cos(desiredHeading - car.heading));
+          const maxTurn = 0.5 * Math.PI / 180;
+          car.heading += Math.max(-maxTurn, Math.min(maxTurn, turn));
+        }
+        car.velocityX *= 0.65;
+        car.velocityZ *= 0.65;
+        car.wallContact = true;
+      }
     }
+    car.speed = Math.hypot(car.velocityX, car.velocityZ);
     return true;
   }
+  car.speed = Math.hypot(car.velocityX, car.velocityZ);
   return false;
 }
 

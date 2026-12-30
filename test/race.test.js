@@ -6,6 +6,14 @@ import { applyTrackLimits, createTrack, crossedGate, highlandCircuit, meadowCirc
 
 const track = createTrack(meadowCircuit);
 
+function movingCar({ x, z, heading, speed }) {
+  return {
+    ...initialCar({ x, z, heading }), speed,
+    velocityX: -Math.sin(heading) * speed,
+    velocityZ: -Math.cos(heading) * speed,
+  };
+}
+
 function cross(gate, direction = 1, offset = 0) {
   const acrossX = -gate.tz * offset;
   const acrossZ = gate.tx * offset;
@@ -114,22 +122,24 @@ test('fastest lap uses finish-line crossings and excludes the starting approach'
 
 test('runoff slows the car and barriers keep it inside the circuit', () => {
   const gate = track.gates[0];
-  const onRunoff = {
+  const onRunoff = movingCar({
     x: gate.x - gate.tz * (track.halfWidth + 2),
     z: gate.z + gate.tx * (track.halfWidth + 2),
+    heading: Math.atan2(-gate.tx, -gate.tz),
     speed: 20,
-  };
+  });
   assert.equal(applyTrackLimits(track, onRunoff, 0.1), false);
   assert.ok(onRunoff.speed < 20);
-  const outside = {
+  assert.equal(onRunoff.onRunoff, true);
+  const outside = movingCar({
     x: gate.x - gate.tz * (track.halfWidth + track.runoffWidth + 4),
     z: gate.z + gate.tx * (track.halfWidth + track.runoffWidth + 4),
     heading: Math.atan2(gate.tz, -gate.tx),
     speed: 20,
-  };
+  });
   assert.equal(applyTrackLimits(track, outside, 0.1), true);
   assert.ok(nearestTrackPoint(track, outside).distance <= track.halfWidth + track.runoffWidth - 1.2 + 0.01);
-  assert.ok(outside.speed > 10 && outside.speed < 20);
+  assert.ok(outside.speed < 0.000001);
 });
 
 test('impacts on either barrier turn at most half a degree toward the track', () => {
@@ -141,12 +151,12 @@ test('impacts on either barrier turn at most half a degree toward the track', ()
     for (const angle of [0.2, 0.7, Math.PI / 2]) {
       const dx = gate.tx * Math.cos(angle) + normalX * Math.sin(angle);
       const dz = gate.tz * Math.cos(angle) + normalZ * Math.sin(angle);
-      const car = {
+      const car = movingCar({
         x: gate.x + normalX * distance,
         z: gate.z + normalZ * distance,
         heading: Math.atan2(-dx, -dz),
         speed: 20,
-      };
+      });
       const before = car.heading;
       assert.equal(applyTrackLimits(track, car, 1 / 120), true);
       const turn = Math.atan2(Math.sin(car.heading - before), Math.cos(car.heading - before));
@@ -166,12 +176,12 @@ test('wall contact only corrects penetration plus a small clearance', () => {
   const normalZ = (end.x - start.x) / length;
   const limit = track.halfWidth + track.runoffWidth - 1.2;
   for (const side of [-1, 1]) {
-    const car = {
+    const car = movingCar({
       x: (start.x + end.x) / 2 + side * normalX * (limit + 0.001),
       z: (start.z + end.z) / 2 + side * normalZ * (limit + 0.001),
       heading: Math.atan2(-side * normalX, -side * normalZ),
       speed: 20,
-    };
+    });
     const before = { x: car.x, z: car.z };
     const penetration = nearestTrackPoint(track, car).distance - limit;
     assert.ok(penetration > 0);
@@ -185,16 +195,20 @@ test('continuous contact does not repeatedly add a nudge or impact penalty', () 
   const normalX = -gate.tz;
   const normalZ = gate.tx;
   const distance = track.halfWidth + track.runoffWidth;
-  const car = {
+  const dx = gate.tx * 0.9 + normalX * Math.sqrt(0.19);
+  const dz = gate.tz * 0.9 + normalZ * Math.sqrt(0.19);
+  const car = movingCar({
     x: gate.x + normalX * distance,
     z: gate.z + normalZ * distance,
-    heading: Math.atan2(-normalX, -normalZ),
+    heading: Math.atan2(-dx, -dz),
     speed: 20,
-  };
+  });
   applyTrackLimits(track, car, 1 / 120);
   const impactHeading = car.heading;
   let contacts = 0;
   for (let i = 0; i < 240; i++) {
+    car.x = gate.x + normalX * distance;
+    car.z = gate.z + normalZ * distance;
     stepCar(car, { accelerate: 1, brake: 0, left: 0, right: 0 }, 1 / 120);
     if (applyTrackLimits(track, car, 1 / 120)) contacts++;
   }
@@ -208,6 +222,9 @@ test('continuous contact does not repeatedly add a nudge or impact penalty', () 
   car.x = gate.x + normalX * distance;
   car.z = gate.z + normalZ * distance;
   car.heading = Math.atan2(-normalX, -normalZ);
+  car.velocityX = normalX * 10;
+  car.velocityZ = normalZ * 10;
+  car.speed = 10;
   applyTrackLimits(track, car, 0);
   assert.equal(car.wallContact, true);
 });
@@ -217,23 +234,49 @@ test('correcting a car already moving away from a barrier does not bounce or slo
   const normalX = -gate.tz;
   const normalZ = gate.tx;
   const distance = track.halfWidth + track.runoffWidth;
-  const car = {
+  const car = movingCar({
     x: gate.x + normalX * distance,
     z: gate.z + normalZ * distance,
     heading: Math.atan2(normalX, normalZ),
     speed: 10,
-  };
+  });
   const heading = car.heading;
   applyTrackLimits(track, car, 0);
-  assert.equal(car.speed, 10);
+  assert.ok(Math.abs(car.speed - 10) < 1e-10);
   assert.equal(car.heading, heading);
+});
+
+test('a sideways slide into a barrier removes outward velocity even when the car points inward', () => {
+  const start = track.points[20];
+  const end = track.points[21];
+  const length = Math.hypot(end.x - start.x, end.z - start.z);
+  const tx = (end.x - start.x) / length;
+  const tz = (end.z - start.z) / length;
+  const nx = -tz;
+  const nz = tx;
+  const distance = track.halfWidth + track.runoffWidth;
+  const car = movingCar({
+    x: (start.x + end.x) / 2 + nx * distance,
+    z: (start.z + end.z) / 2 + nz * distance,
+    heading: Math.atan2(nx, nz),
+    speed: 0,
+  });
+  car.velocityX = nx * 8 + tx * 12;
+  car.velocityZ = nz * 8 + tz * 12;
+  car.speed = Math.hypot(car.velocityX, car.velocityZ);
+  const heading = car.heading;
+  assert.equal(applyTrackLimits(track, car, 0), true);
+  assert.equal(car.wallContact, true);
+  assert.equal(car.heading, heading);
+  assert.ok(Math.abs(car.velocityX * nx + car.velocityZ * nz) < 1e-9);
+  assert.ok(car.speed > 0 && car.speed < 12);
 });
 
 test('the car can regain useful speed while still on the runoff', () => {
   const gate = track.gates[0];
   const x = gate.x - gate.tz * (track.halfWidth + 2);
   const z = gate.z + gate.tx * (track.halfWidth + 2);
-  const car = { x, z, heading: Math.atan2(-gate.tx, -gate.tz), speed: 0 };
+  const car = initialCar({ x, z, heading: Math.atan2(-gate.tx, -gate.tz) });
   for (let i = 0; i < 360; i++) {
     stepCar(car, { accelerate: 1, brake: 0, left: 0, right: 0 }, 1 / 120);
     car.x = x;

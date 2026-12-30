@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import './style.css';
 import { createAudio } from './audio.js';
 import { actions, defaults, gamepadOptions, readActions } from './input.js';
-import { initialCar, stepCar } from './driving.js';
+import { displayedSpeed, initialCar, stepCar } from './driving.js';
 import { createCar } from './car.js';
 import { applyTrackLimits, createTrack, trackDefinitions } from './track.js';
 import { createTrackScene, disposeTrackScene } from './track-scene.js';
@@ -27,6 +27,8 @@ let car = initialCar(track.start);
 let race = createRace(track);
 let sensitivity = 100;
 let volume = 60;
+let speedUnit = 'kmh';
+let showDebugHud = false;
 let waitForAcceleratorRelease = false;
 
 const audio = createAudio((error) => {
@@ -47,6 +49,8 @@ function loadSettings() {
     const saved = JSON.parse(localStorage.getItem(settingsKey) || 'null');
     if (Number.isFinite(saved?.sensitivity)) sensitivity = Math.max(50, Math.min(150, saved.sensitivity));
     if (Number.isFinite(saved?.volume)) volume = Math.max(0, Math.min(100, saved.volume));
+    if (saved?.speedUnit === 'mph' || saved?.speedUnit === 'kmh') speedUnit = saved.speedUnit;
+    if (typeof saved?.showDebugHud === 'boolean') showDebugHud = saved.showDebugHud;
   } catch (error) {
     $('#audio-status').textContent = `Could not load saved settings: ${error.message}`;
   }
@@ -54,12 +58,15 @@ function loadSettings() {
   $('#sensitivity-value').value = `${sensitivity}%`;
   $('#volume').value = String(volume);
   $('#volume-value').value = `${volume}%`;
+  $('#speed-unit').value = speedUnit;
+  $('#show-debug-hud').checked = showDebugHud;
+  $('#debug-hud').hidden = !showDebugHud;
   audio.setVolume(volume / 100);
 }
 
 function saveSettings() {
   try {
-    localStorage.setItem(settingsKey, JSON.stringify({ sensitivity, volume }));
+    localStorage.setItem(settingsKey, JSON.stringify({ sensitivity, volume, speedUnit, showDebugHud }));
   } catch (error) {
     $('#audio-status').textContent = `Could not save settings: ${error.message}`;
   }
@@ -193,6 +200,15 @@ $('#volume').addEventListener('input', (event) => {
   $('#volume-value').value = `${volume}%`;
   audio.setVolume(volume / 100);
   $('#audio-status').textContent = volume === 0 ? 'Audio muted.' : 'Audio volume updated.';
+  saveSettings();
+});
+$('#speed-unit').addEventListener('change', (event) => {
+  speedUnit = event.target.value;
+  saveSettings();
+});
+$('#show-debug-hud').addEventListener('change', (event) => {
+  showDebugHud = event.target.checked;
+  $('#debug-hud').hidden = !showDebugHud;
   saveSettings();
 });
 window.addEventListener('pointerdown', activateAudio, { once: true });
@@ -378,7 +394,14 @@ function frame(time) {
       applyTrackLimits(track, car, fixedStep);
       if (!wasInContact && car.wallContact) audio.collisionSound();
       advanceRace(race, track, previous, car, time / 1000);
-      if (race.status === 'finished') car.speed = 0;
+      if (race.status === 'finished') {
+        car.speed = 0;
+        car.velocityX = 0;
+        car.velocityZ = 0;
+        car.gear = 1;
+        car.frontSliding = false;
+        car.rearSliding = false;
+      }
     }
     accumulator -= fixedStep;
   }
@@ -389,8 +412,12 @@ function frame(time) {
   camera.position.lerp(desired, 1 - Math.exp(-5 * elapsed));
   camera.lookAt(car.x, 0.9, car.z);
   renderer.render(scene, camera);
-  audio.update(car.speed, input.accelerate, input.brake, race.status === 'racing');
-  $('#speed').textContent = String(Math.round(car.speed * 3.6));
+  audio.update(car, input, race.status === 'racing');
+  $('#speed').textContent = String(displayedSpeed(car.speed, speedUnit));
+  $('#speed-label').textContent = speedUnit === 'mph' ? 'MPH' : 'KM/H';
+  $('#gear').textContent = `GEAR ${car.gear}`;
+  $('#grip-state').textContent = car.frontSliding && car.rearSliding ? 'FRONT + REAR SLIP'
+    : car.rearSliding ? 'REAR SLIP' : car.frontSliding ? 'FRONT SLIP' : 'GRIP OK';
   $('#lap').textContent = `${Math.min(race.completedLaps.length + 1, track.laps)} / ${track.laps}`;
   const endTime = race.finishedAt ?? time / 1000;
   $('#elapsed').textContent = formatTime(race.startedAt === null ? 0 : endTime - race.startedAt);

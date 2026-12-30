@@ -17,9 +17,14 @@ h1 { font-size: 30px; } h2 { font-size: 25px; }
 .viewport { position: relative; overflow: hidden; background: #a8c9c4; border-radius: 7px; height: min(65vh, 650px); min-height: 360px; }
 .viewport:focus-visible { outline: 2px solid #f4ba7f; outline-offset: 3px; }
 .viewport canvas { display: block; width: 100%; height: 100%; }
-.hud { position: absolute; top: 18px; left: 18px; display: grid; background: #182b36e8; padding: 10px 16px; border-left: 3px solid #edaa6c; }
-.hud span, .hud small { font-size: 9px; font-weight: 700; letter-spacing: .15em; color: #a8c2bf; }
-.hud strong { font-size: 30px; line-height: 1.1; }
+.hud-stack { position: absolute; top: 18px; left: 18px; display: grid; justify-items: start; gap: 8px; }
+.hud, .debug-hud { background: #182b36e8; padding: 10px 16px; border-left: 3px solid #edaa6c; }
+.hud { display: grid; width: 100px; }
+.hud span, .hud small, .debug-hud span { font-size: 9px; font-weight: 700; letter-spacing: .15em; color: #a8c2bf; }
+.hud strong { font-size: 30px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.debug-hud { width: 160px; }
+.debug-hud:not([hidden]) { display: grid; gap: 4px; }
+.debug-hud strong { color: #efb77d; font-size: 10px; letter-spacing: .08em; }
 .race-hud { position: absolute; top: 18px; right: 18px; display: flex; gap: 20px; background: #182b36e8; padding: 11px 15px; border-right: 3px solid #edaa6c; }
 .race-hud div { display: grid; gap: 4px; }
 .race-hud span { color: #a8c2bf; font-size: 9px; font-weight: 700; letter-spacing: .15em; }
@@ -47,6 +52,7 @@ select:focus-visible, button:focus-visible { outline: 2px solid #f4ba7f; outline
 .setting-row { display: flex; justify-content: space-between; margin: 12px 0 6px; color: #c4d2cf; font-size: 12px; }
 .setting-row output { color: #efb77d; font-variant-numeric: tabular-nums; }
 input[type="range"] { width: 100%; accent-color: #e69b61; }
+.settings input[type="checkbox"] { accent-color: #e69b61; }
 .settings .status { margin: 7px 0 0; }
 .key-button.capturing { border-color: #efad70; color: #ffd2a1; }
 .secondary { background: transparent; color: #d6e5df; border: 1px solid #58716f; border-radius: 5px; padding: 8px 12px; cursor: pointer; font-size: 12px; }

@@ -60,17 +60,28 @@ continues if the browser tab loses focus. Lap times run from one
 start/finish crossing to the next; after the race, the fastest lap is shown
 with the results.
 
+The car shifts automatically between two gears. Brake before a bend: braking
+while turning hard can make the rear slide, and taking a corner too quickly
+can also overwhelm the front tires. Ease off the steering and release the brake
+to settle a slide; slow down before entering the next bend. This is an arcade
+approximation, not a full tire simulation. The HUD shows the current gear.
+Enable **Show debug HUD** in the garage to see grip and slip information in a
+separate display; it is off by default.
+
 Recovery stops the car at the last valid checkpoint, or at the starting
 position if none has been crossed; it does not advance race progress. Restart
 clears the run and returns to the starting position. The sandy runoff slows
-the car, and barrier impacts nudge it back toward the circuit.
+the car and reduces grip. Barriers stop outward motion, including a sideways
+slide, while allowing the car to move along the barrier.
 
 The on-screen Start, Restart, and Recover buttons provide mouse-accessible race
 controls. After using a selector, click or tab to the driving area to use the
-keyboard; the race buttons also return focus there. Steering sensitivity and
-audio volume are adjustable in the garage and saved in browser storage. Audio
+keyboard; the race buttons also return focus there. Speed units (km/h or mph),
+steering sensitivity, and audio volume are adjustable in the garage and saved
+in browser storage. Audio
 is synthesized by the browser and becomes available after the first interaction;
-it includes an engine tone, barrier impacts, and interface cues. The scene uses
+it includes a gear-sensitive engine tone, tire-slip noise, barrier impacts, and
+interface cues. The scene uses
 soft directional shadows, roadside curbing, and a muted low-poly landscape.
 
 Connect a gamepad and press a button if it is not immediately detected. Select

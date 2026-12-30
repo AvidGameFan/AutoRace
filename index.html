@@ -20,7 +20,12 @@
             <p id="track-status" class="status">Choose a circuit before starting or after finishing.</p>
           </div>
           <div id="viewport" class="viewport" tabindex="0" aria-label="Driving area; click here to use keyboard controls">
-            <div class="hud"><span>SPEED</span><strong id="speed">0</strong><small>KM/H</small></div>
+            <div class="hud-stack">
+              <div class="hud"><span>SPEED</span><strong id="speed">0</strong><small id="speed-label">KM/H</small><small id="gear">GEAR 1</small></div>
+              <div id="debug-hud" class="debug-hud" role="group" aria-label="Driving debug information" hidden>
+                <span>GRIP</span><strong id="grip-state">GRIP OK</strong>
+              </div>
+            </div>
             <div class="race-hud"><div><span>LAP</span><strong id="lap">1 / 3</strong></div><div><span>TIME</span><strong id="elapsed">00:00.00</strong></div></div>
             <div id="race-state" class="viewport-tip" role="status">Ready — accelerate to start</div>
             <div id="render-error" class="render-error" hidden></div>
@@ -52,6 +57,14 @@
           </div>
           <section class="settings" aria-labelledby="settings-heading">
             <h3 id="settings-heading">Driving &amp; Audio</h3>
+            <label class="setting-row" for="speed-unit"><span>Speed units</span></label>
+            <select id="speed-unit">
+              <option value="kmh">km/h</option>
+              <option value="mph">mph</option>
+            </select>
+            <label class="setting-row" for="show-debug-hud">
+              <span>Show debug HUD</span><input id="show-debug-hud" type="checkbox" aria-controls="debug-hud" />
+            </label>
             <label class="setting-row" for="sensitivity">
               <span>Steering sensitivity</span><output id="sensitivity-value" for="sensitivity">100%</output>
             </label>

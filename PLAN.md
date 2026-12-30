@@ -21,6 +21,8 @@ the actual hardware.
   steering and audio, and synthesized feedback.
 - GitHub Actions builds and publishes the game to GitHub Pages.
 - Meadow Circuit and Highland Circuit can be selected for time trials.
+- The car has automatic two-speed shifting, selectable speed units, and an
+  initial arcade grip and sliding model; handling still needs player tuning.
 - Performance appears good in Edge on the current setup, although it has not
   been formally measured.
 - Additional tracks, presentation polish, and opponents remain future work.
@@ -149,6 +151,9 @@ The updated GitHub Pages deployment still needs verification after publishing.
 
 ### 7. Driving feel and audio
 
+- An initial handling pass adds automatic two-speed shifting, selectable mph
+  or km/h, and speed- and braking-dependent front and rear grip loss.
+- Engine pitch responds to gear changes, and tire slip adds synthesized noise.
 - Refine the existing arcade handling incrementally, exploring more natural
   steering response, braking, and road-versus-runoff grip while keeping the
   car controllable with keyboard and gamepad. Keep the fixed-step simulation,
