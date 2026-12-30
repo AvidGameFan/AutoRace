@@ -4,9 +4,9 @@ import { createAudio } from './audio.js';
 import { actions, defaults, gamepadOptions, readActions } from './input.js';
 import { initialCar, stepCar } from './driving.js';
 import { createCar } from './car.js';
-import { applyTrackLimits, createTrack, meadowCircuit } from './track.js';
-import { createTrackScene } from './track-scene.js';
-import { advanceRace, createRace, formatFinishMessage, formatTime, startRace } from './race.js';
+import { applyTrackLimits, createTrack, trackDefinitions } from './track.js';
+import { createTrackScene, disposeTrackScene } from './track-scene.js';
+import { advanceRace, createRace, formatRaceState, formatTime, startRace } from './race.js';
 
 const $ = (selector) => document.querySelector(selector);
 const labels = {
@@ -22,11 +22,12 @@ let capturing = null;
 let padSignature = '';
 let previousActions = {};
 const pendingActions = new Set();
-const track = createTrack(meadowCircuit);
+let track = createTrack(trackDefinitions[0]);
 let car = initialCar(track.start);
 let race = createRace(track);
 let sensitivity = 100;
 let volume = 60;
+let waitForAcceleratorRelease = false;
 
 const audio = createAudio((error) => {
   $('#audio-status').textContent = `Audio unavailable: ${error.message}`;
@@ -201,6 +202,7 @@ for (const action of ['start', 'restart', 'recover']) {
     activateAudio();
     audio.interfaceSound();
     pendingActions.add(action);
+    $('#viewport').focus({ preventScroll: true });
   });
 }
 
@@ -280,11 +282,52 @@ sunlight.shadow.camera.far = 180;
 sunlight.shadow.bias = -0.00025;
 scene.add(sunlight);
 const camera = new THREE.PerspectiveCamera(56, 1, 0.1, 300);
-scene.add(createTrackScene(track));
+let trackScene = createTrackScene(track);
+scene.add(trackScene);
 const { vehicle, wheels } = createCar();
 scene.add(vehicle);
 $('#track-name').textContent = track.name;
 $('#race-mode').textContent = `${track.laps} LAP TIME TRIAL`;
+
+const trackSelect = $('#track-select');
+for (const definition of trackDefinitions) {
+  trackSelect.add(new Option(`${definition.name} — ${definition.laps} laps`, definition.id));
+}
+trackSelect.value = track.id;
+
+function resetCamera() {
+  camera.position.set(
+    car.x + Math.sin(car.heading) * 10,
+    6.4,
+    car.z + Math.cos(car.heading) * 10,
+  );
+  camera.lookAt(car.x, 0.9, car.z);
+}
+
+trackSelect.addEventListener('change', () => {
+  const definition = trackDefinitions.find((candidate) => candidate.id === trackSelect.value);
+  if (race.status === 'racing' || !definition) {
+    trackSelect.value = track.id;
+    if (!definition) $('#track-status').textContent = 'Could not select that circuit.';
+    return;
+  }
+  if (definition.id === track.id) return;
+  const nextTrack = createTrack(definition);
+  const nextScene = createTrackScene(nextTrack);
+  scene.remove(trackScene);
+  disposeTrackScene(trackScene);
+  track = nextTrack;
+  trackScene = nextScene;
+  scene.add(trackScene);
+  car = initialCar(track.start);
+  race = createRace(track);
+  waitForAcceleratorRelease = readActions(keys, activePad(connectedPads()), bindings).accelerate > 0.05;
+  keys.clear();
+  pendingActions.clear();
+  $('#track-name').textContent = track.name;
+  $('#race-mode').textContent = `${track.laps} LAP TIME TRIAL`;
+  resetCamera();
+});
 
 function resize() {
   const { clientWidth, clientHeight } = viewport;
@@ -304,6 +347,10 @@ function frame(time) {
   lastTime = time;
   accumulator += elapsed;
   const input = readActions(keys, updatePads(), bindings);
+  if (waitForAcceleratorRelease) {
+    if (input.accelerate <= 0.05) waitForAcceleratorRelease = false;
+    else input.accelerate = 0;
+  }
   for (const action of ['restart', 'recover']) {
     if (input[action] > 0.5 && !(previousActions[action] > 0.5)) {
       pendingActions.add(action);
@@ -316,6 +363,8 @@ function frame(time) {
     if (pendingActions.has('restart')) {
       car = initialCar(track.start);
       race = createRace(track);
+      if (input.accelerate > 0.05) waitForAcceleratorRelease = true;
+      input.accelerate = 0;
     }
     if (pendingActions.has('recover')) {
       car = initialCar(race.recovery);
@@ -345,19 +394,16 @@ function frame(time) {
   $('#lap').textContent = `${Math.min(race.completedLaps.length + 1, track.laps)} / ${track.laps}`;
   const endTime = race.finishedAt ?? time / 1000;
   $('#elapsed').textContent = formatTime(race.startedAt === null ? 0 : endTime - race.startedAt);
-  const stateMessage = race.status === 'ready'
-    ? 'Ready — accelerate to start'
-    : race.status === 'finished'
-      ? formatFinishMessage(race.completedLaps)
-      : race.startedLap ? `Next checkpoint: ${race.nextGate || 'finish'}` : 'Cross the start line';
+  const stateMessage = formatRaceState(race);
   if ($('#race-state').textContent !== stateMessage) $('#race-state').textContent = stateMessage;
   $('#start').disabled = race.status !== 'ready';
+  trackSelect.disabled = race.status === 'racing';
+  const trackMessage = trackSelect.disabled
+    ? 'Finish or restart the run to change circuits.'
+    : 'Choose a circuit before starting or after finishing.';
+  if ($('#track-status').textContent !== trackMessage) $('#track-status').textContent = trackMessage;
   $('#lap-times').textContent = race.completedLaps.map((lap, index) => `Lap ${index + 1}: ${formatTime(lap)}`).join('  ·  ');
   $('#input-display').textContent = `STEER ${(input.right - input.left).toFixed(2)}  /  GAS ${Math.round(input.accelerate * 100)}%  /  BRAKE ${Math.round(input.brake * 100)}%`;
 }
-camera.position.set(
-  car.x + Math.sin(car.heading) * 10,
-  6.4,
-  car.z + Math.cos(car.heading) * 10,
-);
+resetCamera();
 requestAnimationFrame(frame);

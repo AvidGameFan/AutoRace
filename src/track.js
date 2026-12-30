@@ -12,6 +12,27 @@ export const meadowCircuit = {
   ],
 };
 
+export const highlandCircuit = {
+  id: 'highland-circuit',
+  name: 'Highland Circuit',
+  laps: 2,
+  roadWidth: 16,
+  runoffWidth: 4,
+  palette: { grass: 0x8c9a76, runoff: 0xb7a784, foliage: 0x627b59, hills: 0x8b8b70 },
+  points: [
+    [0, -75], [15, -75], [30, -75], [45, -75], [70, -70],
+    [90, -50], [92, -20], [75, 0], [45, 3], [18, -5],
+    [-3, -10], [-16, 0], [-17, 13], [-4, 27], [5, 32],
+    [35, 36], [62, 46], [65, 68], [45, 87], [10, 85],
+    [-15, 68], [-30, 45], [-50, 39], [-70, 45], [-90, 40],
+    [-100, 15], [-105, -10], [-108, -35], [-108, -50],
+    [-106, -60], [-101, -68], [-93, -73], [-83, -75],
+    [-75, -75], [-55, -75], [-30, -75],
+  ],
+};
+
+export const trackDefinitions = [meadowCircuit, highlandCircuit];
+
 export function createTrack(definition) {
   const curve = new CatmullRomCurve3(
     definition.points.map(([x, z]) => new Vector3(x, 0, z)),

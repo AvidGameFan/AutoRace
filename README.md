@@ -1,7 +1,7 @@
 # Auto Race
 
-An early browser-based arcade driving game with a three-lap time trial on
-Meadow Circuit. See [PLAN.md](PLAN.md) for planned milestones.
+An early browser-based arcade driving game with time trials on Meadow Circuit
+and Highland Circuit. See [PLAN.md](PLAN.md) for planned milestones.
 
 ## Run
 
@@ -51,10 +51,14 @@ different URL.
 Use the controls panel to remap individual keys, gamepad buttons, and
 positive or negative axis directions. Settings are saved in browser storage
 when available. Accelerate to start the timer, then cross the start line and
-complete three laps. You must cross the checkpoints in order and in the correct
-direction; pale green lines mark them across the road. The timer continues if
-the browser tab loses focus. Lap times run from one start/finish crossing to
-the next; after the race, the fastest lap is shown with the results.
+complete the selected circuit's laps. You must cross the checkpoints in order
+and in the correct direction; pale green lines mark them across the road. The
+markers and finish line extend across the runoff to the barriers, and
+crossings there count too. If a checkpoint is missed, the finish-line message
+identifies it; use Recover to return to the last valid checkpoint. The timer
+continues if the browser tab loses focus. Lap times run from one
+start/finish crossing to the next; after the race, the fastest lap is shown
+with the results.
 
 Recovery stops the car at the last valid checkpoint, or at the starting
 position if none has been crossed; it does not advance race progress. Restart
@@ -62,11 +66,12 @@ clears the run and returns to the starting position. The sandy runoff slows
 the car, and barrier impacts nudge it back toward the circuit.
 
 The on-screen Start, Restart, and Recover buttons provide mouse-accessible race
-controls. Steering sensitivity and audio volume are adjustable in the garage
-and saved in browser storage. Audio is synthesized by the browser and becomes
-available after the first interaction; it includes an engine tone, barrier
-impacts, and interface cues. The scene uses soft directional shadows, roadside
-curbing, and a muted low-poly landscape.
+controls. After using a selector, click or tab to the driving area to use the
+keyboard; the race buttons also return focus there. Steering sensitivity and
+audio volume are adjustable in the garage and saved in browser storage. Audio
+is synthesized by the browser and becomes available after the first interaction;
+it includes an engine tone, barrier impacts, and interface cues. The scene uses
+soft directional shadows, roadside curbing, and a muted low-poly landscape.
 
 Connect a gamepad and press a button if it is not immediately detected. Select
 the desired gamepad in the panel. Non-standard controllers may need their
@@ -75,11 +80,17 @@ support and force feedback have not yet been implemented or tested.
 
 ## Tracks
 
-The circuit is generated from the track definition in `src/track.js`: its
-control points, road and runoff widths, and lap count. Rendering, collision,
-checkpoints, and recovery use the resulting track data, so another definition
-can be added without rewriting the race logic. The prototype currently starts
-Meadow Circuit directly; a track-selection interface is not yet implemented.
+Choose a circuit before starting or after finishing. To change circuits during
+a run, restart first; the selector is disabled while racing. Restart retains
+the selected circuit.
+
+- **Meadow Circuit**: three laps around a broad, flowing loop.
+- **Highland Circuit**: two laps with left and right turns, an S-bend, and a
+  long straight whose start/finish line sits near its final third.
+
+The circuits are generated from definitions in `src/track.js`: their control
+points, road and runoff widths, and lap counts. Rendering, collision,
+checkpoints, and recovery use the resulting track data.
 
 ## Dependencies and licenses
 

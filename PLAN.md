@@ -15,10 +15,14 @@ the actual hardware.
   trial are implemented. Track data is separate from the race logic so more
   circuits can be added later.
 - Keyboard controls and simulated gamepad input have been tested in a browser;
-  physical gamepad compatibility still needs verification.
+  physical gamepad compatibility still needs verification when hardware is
+  available.
 - Step 4 adds the retro scene polish, mouse-accessible race controls, adjustable
   steering and audio, and synthesized feedback.
 - GitHub Actions builds and publishes the game to GitHub Pages.
+- Meadow Circuit and Highland Circuit can be selected for time trials.
+- Performance appears good in Edge on the current setup, although it has not
+  been formally measured.
 - Additional tracks, presentation polish, and opponents remain future work.
 
 ## Initial scope
@@ -103,13 +107,88 @@ retro visual style and readable feedback.
   the target desktop operating system. Record browser and device limitations.
 - Test focus changes, controller disconnect/reconnect, remapping, lap
   validation, recovery, resizing, and restarting.
-- Measure performance on the intended computer; adjust scene complexity and
-  effects to keep play smooth.
 - Document how to run, build, and play the game, including default controls and
   known limitations.
 
 **Done when:** The production build runs successfully and the documented
 controls and complete time trial have been verified on the target setup.
+Physical gamepad testing remains outstanding until suitable hardware is
+available.
+
+Defer detailed performance measurement and optimization until substantial
+features are added or a performance issue is observed. Revisit it after changes
+such as AI opponents, larger tracks, or richer audio.
+
+## Next development milestones
+
+These milestones can proceed while step 5's hardware-dependent testing is
+outstanding. Continue to verify the existing time trial and deployment after
+each milestone.
+
+### 6. More tracks and track selection (implemented)
+
+- Add at least one distinct closed circuit alongside Meadow Circuit, with a
+  different layout and its own name, road and runoff widths, and lap count.
+  Keep track definitions separate from driving and race logic.
+- Add a track selector showing each circuit's name and lap count. Time trial
+  remains the only available mode for now, and Meadow Circuit stays the
+  default.
+- Allow track changes before a run or after it finishes; prevent an in-progress
+  run from being silently discarded. Changing tracks resets the car, race,
+  lap times, recovery point, HUD, and camera for the selected circuit. Restart
+  keeps the selected track and returns to a fresh ready state.
+- Replace the old track scene when switching circuits and release its
+  track-owned rendering resources without disposing shared car resources.
+- Test starting, completing, restarting, and recovering on both tracks,
+  including ordered checkpoints, fastest lap, repeated track switching, and
+  the published GitHub Pages build. Update the player instructions.
+
+**Done when:** Either circuit can be selected and completed as a time trial
+without stale race state, duplicated scenery, or unintended laps.
+The updated GitHub Pages deployment still needs verification after publishing.
+
+### 7. Driving feel and audio
+
+- Refine the existing arcade handling incrementally, exploring more natural
+  steering response, braking, and road-versus-runoff grip while keeping the
+  car controllable with keyboard and gamepad. Keep the fixed-step simulation,
+  safe recovery, and predictable barrier behavior.
+- Improve the synthesized engine beyond its current buzz; experiment with
+  layered waveforms and changes in pitch and character with speed and
+  throttle. Refine collision and interface feedback as useful.
+- Preserve volume settings, browser audio activation requirements, and silence
+  the engine outside an active race. Avoid introducing audio assets without
+  suitable licensing.
+- Test handling and audio state transitions, then play-test and tune on the
+  available setup. Revisit performance if the changes or observed behavior
+  warrant it.
+
+**Done when:** Driving and audio feel improved without breaking either track,
+existing controls, race timing, or recovery. Fine-tune the desired handling and
+sound with play-testing rather than aiming for a full driving simulation.
+
+### 8. Game modes and CPU opponents
+
+- Add an explicit mode choice: **Time trial** remains a solo timed run;
+  **Race** adds CPU opponents on the selected track. Preserve the existing
+  time-trial start, lap timing, recovery, and results.
+- Give each entrant an independent car, ordered checkpoint and lap progress,
+  and finish state. Define a fair starting grid and start procedure that work
+  with each circuit's start/finish line.
+- Drive CPU cars using track-based guidance and speed control, with recovery
+  when stuck. Plan car-to-car interactions and safe spawning so opponents cannot
+  block the player indefinitely.
+- Show race position and results based on validated progress and finish order,
+  without allowing skipped checkpoints or recovery to award progress.
+- Test each mode on every track, including restarts, track and mode changes,
+  checkpoint order, finishes, and stuck-car recovery. Revisit performance once
+  multiple cars are running.
+
+**Done when:** The player can select either mode and complete a fair race
+against CPU cars on each circuit, while solo time trials still work as before.
+
+Before implementation, decide the initial opponent count, start procedure,
+car-to-car collision rules, and how results behave after the player finishes.
 
 ## Later: steering wheel support
 
@@ -123,7 +202,6 @@ in the browser, reassess a native desktop version.
 
 ## Possible future additions
 
-- Computer-controlled opponents and race positions.
 - More cars and tracks.
 - Local multiplayer, if the interface and performance support it.
 - More wheel models and force-feedback effects.

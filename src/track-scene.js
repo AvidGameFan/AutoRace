@@ -1,18 +1,19 @@
 import * as THREE from 'three';
+import { nearestTrackPoint } from './track.js';
 
 export function createTrackScene(track) {
   const group = new THREE.Group();
-  const grass = new THREE.MeshStandardMaterial({ color: 0x84a570, roughness: 1, flatShading: true });
+  const grass = new THREE.MeshStandardMaterial({ color: track.palette?.grass ?? 0x84a570, roughness: 1, flatShading: true });
   const road = new THREE.MeshStandardMaterial({ color: 0x555f60, roughness: 0.94, side: THREE.DoubleSide });
-  const runoff = new THREE.MeshStandardMaterial({ color: 0xa59c79, roughness: 1, side: THREE.DoubleSide });
+  const runoff = new THREE.MeshStandardMaterial({ color: track.palette?.runoff ?? 0xa59c79, roughness: 1, side: THREE.DoubleSide });
   const rail = new THREE.MeshStandardMaterial({ color: 0xe7d7b6, roughness: 0.78, side: THREE.DoubleSide });
   const white = new THREE.MeshStandardMaterial({ color: 0xf0e3c9 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x293d3d });
   const curbRed = new THREE.MeshStandardMaterial({ color: 0xc86650, roughness: 0.82 });
-  const hillMaterial = new THREE.MeshStandardMaterial({ color: 0x718b68, roughness: 1, flatShading: true });
+  const hillMaterial = new THREE.MeshStandardMaterial({ color: track.palette?.hills ?? 0x718b68, roughness: 1, flatShading: true });
   const checkpoint = new THREE.MeshStandardMaterial({ color: 0x9dc8b6 });
   const bark = new THREE.MeshStandardMaterial({ color: 0x7d6951, flatShading: true });
-  const foliage = new THREE.MeshStandardMaterial({ color: 0x4f8063, flatShading: true });
+  const foliage = new THREE.MeshStandardMaterial({ color: track.palette?.foliage ?? 0x4f8063, flatShading: true });
 
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), grass);
   ground.rotation.x = -Math.PI / 2;
@@ -105,11 +106,11 @@ export function createTrackScene(track) {
   }
 
   const start = track.gates[0];
-  const tileCount = 12;
+  const tileCount = 16;
   for (let i = 0; i < tileCount; i++) {
     for (let row = 0; row < 2; row++) {
-      const tile = new THREE.Mesh(new THREE.BoxGeometry(track.roadWidth / tileCount, 0.03, 0.7), (i + row) % 2 ? dark : white);
-      const across = -track.halfWidth + (i + 0.5) * track.roadWidth / tileCount;
+      const tile = new THREE.Mesh(new THREE.BoxGeometry(barrier * 2 / tileCount, 0.03, 0.7), (i + row) % 2 ? dark : white);
+      const across = -barrier + (i + 0.5) * barrier * 2 / tileCount;
       const along = (row - 0.5) * 0.7;
       tile.position.set(start.x - start.tz * across + start.tx * along, 0.025, start.z + start.tx * across + start.tz * along);
       tile.rotation.y = Math.atan2(-start.tx, -start.tz);
@@ -117,8 +118,28 @@ export function createTrackScene(track) {
     }
   }
 
+  const gantry = new THREE.Group();
+  gantry.position.set(start.x, 0, start.z);
+  gantry.rotation.y = Math.atan2(-start.tx, -start.tz);
+  for (const side of [-1, 1]) {
+    const support = new THREE.Mesh(new THREE.BoxGeometry(0.45, 5.8, 0.6), dark);
+    support.position.set(side * (barrier + 0.6), 2.9, 0);
+    support.castShadow = true;
+    gantry.add(support);
+  }
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(barrier * 2 + 1.65, 0.75, 0.65), dark);
+  beam.position.y = 5.8;
+  beam.castShadow = true;
+  gantry.add(beam);
+  for (let i = 0; i < 10; i++) {
+    const marker = new THREE.Mesh(new THREE.BoxGeometry(1, 0.36, 0.68), i % 2 ? curbRed : white);
+    marker.position.set(i - 4.5, 5.8, 0);
+    gantry.add(marker);
+  }
+  group.add(gantry);
+
   for (const gate of track.gates.slice(1)) {
-    const marker = new THREE.Mesh(new THREE.BoxGeometry(track.roadWidth, 0.025, 0.3), checkpoint);
+    const marker = new THREE.Mesh(new THREE.BoxGeometry(barrier * 2, 0.025, 0.3), checkpoint);
     marker.position.set(gate.x, 0.02, gate.z);
     marker.rotation.y = Math.atan2(-gate.tx, -gate.tz);
     group.add(marker);
@@ -132,6 +153,7 @@ export function createTrackScene(track) {
     const distance = barrier + 7 + (i % 3) * 2;
     const x = point.x + normal.x * distance;
     const z = point.z + normal.z * distance;
+    if (nearestTrackPoint(track, { x, z }).distance < barrier + 4) continue;
     const trunk = new THREE.Mesh(trunkGeometry, bark);
     trunk.position.set(x, 1.5, z);
     trunk.castShadow = true;
@@ -139,6 +161,26 @@ export function createTrackScene(track) {
     crown.position.set(x, 6, z);
     crown.castShadow = true;
     group.add(trunk, crown);
+  }
+
+  const poleGeometry = new THREE.CylinderGeometry(0.07, 0.07, 3.5, 6);
+  const flagGeometry = new THREE.BoxGeometry(1.3, 0.8, 0.08);
+  for (let i = 16; i < track.points.length; i += 32) {
+    const point = track.points[i];
+    const normal = normals[i];
+    const side = (i / 32) % 2 < 1 ? 1 : -1;
+    const x = point.x + normal.x * (barrier + 2.5) * side;
+    const z = point.z + normal.z * (barrier + 2.5) * side;
+    if (nearestTrackPoint(track, { x, z }).distance < barrier + 1.5) continue;
+    const flag = new THREE.Group();
+    flag.position.set(x, 0, z);
+    flag.rotation.y = Math.atan2(normal.x, normal.z);
+    const pole = new THREE.Mesh(poleGeometry, dark);
+    pole.position.y = 1.75;
+    const banner = new THREE.Mesh(flagGeometry, curbRed);
+    banner.position.set(0.65, 3, 0);
+    flag.add(pole, banner);
+    group.add(flag);
   }
 
   for (let i = 0; i < 18; i++) {
@@ -149,4 +191,16 @@ export function createTrackScene(track) {
     group.add(hill);
   }
   return group;
+}
+
+export function disposeTrackScene(group) {
+  const geometries = new Set();
+  const materials = new Set();
+  group.traverse((object) => {
+    if (!object.isMesh) return;
+    geometries.add(object.geometry);
+    for (const material of Array.isArray(object.material) ? object.material : [object.material]) materials.add(material);
+  });
+  for (const geometry of geometries) geometry.dispose();
+  for (const material of materials) material.dispose();
 }
