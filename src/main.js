@@ -6,7 +6,7 @@ import { initialCar, stepCar } from './driving.js';
 import { createCar } from './car.js';
 import { applyTrackLimits, createTrack, meadowCircuit } from './track.js';
 import { createTrackScene } from './track-scene.js';
-import { advanceRace, createRace, formatTime, startRace } from './race.js';
+import { advanceRace, createRace, formatFinishMessage, formatTime, startRace } from './race.js';
 
 const $ = (selector) => document.querySelector(selector);
 const labels = {
@@ -348,7 +348,7 @@ function frame(time) {
   const stateMessage = race.status === 'ready'
     ? 'Ready — accelerate to start'
     : race.status === 'finished'
-      ? 'Finished! Press restart to race again.'
+      ? formatFinishMessage(race.completedLaps)
       : race.startedLap ? `Next checkpoint: ${race.nextGate || 'finish'}` : 'Cross the start line';
   if ($('#race-state').textContent !== stateMessage) $('#race-state').textContent = stateMessage;
   $('#start').disabled = race.status !== 'ready';

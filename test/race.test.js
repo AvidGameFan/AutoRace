@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initialCar, stepCar } from '../src/driving.js';
-import { advanceRace, createRace, formatTime, startRace } from '../src/race.js';
+import { advanceRace, createRace, formatFinishMessage, formatTime, startRace } from '../src/race.js';
 import { applyTrackLimits, createTrack, crossedGate, meadowCircuit, nearestTrackPoint } from '../src/track.js';
 
 const track = createTrack(meadowCircuit);
@@ -43,6 +43,20 @@ test('laps require ordered checkpoints, and recovery cannot award a checkpoint',
   const finishedAt = race.finishedAt;
   pass(1, 100);
   assert.equal(race.finishedAt, finishedAt);
+});
+
+test('fastest lap uses finish-line crossings and excludes the starting approach', () => {
+  const race = createRace(track);
+  startRace(race, 10);
+  const pass = (index, now) => advanceRace(race, track, ...cross(track.gates[index]), now);
+  pass(0, 13);
+  for (const [gate, time] of [[1, 14], [2, 15], [3, 16], [0, 20],
+    [1, 21], [2, 22], [3, 23], [0, 25],
+    [1, 26], [2, 27], [3, 28], [0, 31]]) pass(gate, time);
+  assert.equal(race.status, 'finished');
+  assert.deepEqual(race.completedLaps, [7, 5, 6]);
+  assert.equal(formatFinishMessage(race.completedLaps), 'Finished! Fastest lap: 00:05.00. Press restart to race again.');
+  assert.equal(race.finishedAt - race.startedAt, 21);
 });
 
 test('runoff slows the car and barriers keep it inside the circuit', () => {

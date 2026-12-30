@@ -5,15 +5,21 @@ Meadow Circuit. See [PLAN.md](PLAN.md) for planned milestones.
 
 ## Run
 
-Install Node.js 20.19+ (within the 20.x series) or 22.12+, then run:
+Install Node.js 20.19+ (within the 20.x series) or 22.12+. In a terminal
+opened in the project directory, run:
 
 ```sh
-npm install
+npm ci
 npm run dev
 ```
 
-Open the local address printed by Vite. Run `npm test` for automated tests and
-`npm run build` for a production build.
+Open the local address printed by Vite in a browser. Keep the terminal running
+while you play; press Ctrl+C to stop the server. `npm ci` installs the
+project's dependencies into `node_modules`; rerun it after the lockfile changes.
+
+Run `npm test` for automated tests. Run `npm run build`, then `npm run preview`
+to serve the production build locally. Open the address printed by the preview
+server rather than opening `dist/index.html` directly.
 
 ## Publish to GitHub Pages
 
@@ -47,7 +53,8 @@ positive or negative axis directions. Settings are saved in browser storage
 when available. Accelerate to start the timer, then cross the start line and
 complete three laps. You must cross the checkpoints in order and in the correct
 direction; pale green lines mark them across the road. The timer continues if
-the browser tab loses focus.
+the browser tab loses focus. Lap times run from one start/finish crossing to
+the next; after the race, the fastest lap is shown with the results.
 
 Recovery stops the car at the last valid checkpoint, or at the starting
 position if none has been crossed; it does not advance race progress. Restart

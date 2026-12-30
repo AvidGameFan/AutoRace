@@ -17,7 +17,6 @@ export function startRace(race, now) {
   if (race.status !== 'ready') return;
   race.status = 'racing';
   race.startedAt = now;
-  race.lapStartedAt = now;
 }
 
 export function advanceRace(race, track, previous, current, now) {
@@ -41,11 +40,16 @@ export function advanceRace(race, track, previous, current, now) {
       }
     } else {
       race.startedLap = true;
+      race.lapStartedAt = now;
     }
     race.nextGate = 1;
   } else {
     race.nextGate = (race.nextGate + 1) % track.gates.length;
   }
+}
+
+export function formatFinishMessage(laps) {
+  return `Finished! Fastest lap: ${formatTime(Math.min(...laps))}. Press restart to race again.`;
 }
 
 export function formatTime(seconds) {

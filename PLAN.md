@@ -18,6 +18,7 @@ the actual hardware.
   physical gamepad compatibility still needs verification.
 - Step 4 adds the retro scene polish, mouse-accessible race controls, adjustable
   steering and audio, and synthesized feedback.
+- GitHub Actions builds and publishes the game to GitHub Pages.
 - Additional tracks, presentation polish, and opponents remain future work.
 
 ## Initial scope
