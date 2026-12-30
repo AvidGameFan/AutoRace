@@ -15,6 +15,23 @@ npm run dev
 Open the local address printed by Vite. Run `npm test` for automated tests and
 `npm run build` for a production build.
 
+## Publish to GitHub Pages
+
+The GitHub Actions workflow builds and deploys the game on pushes to `main`.
+To enable it:
+
+1. In the GitHub repository, open **Settings → Pages**.
+2. Under **Build and deployment**, select **GitHub Actions** as the source.
+3. Push the workflow to `main`, or run **Deploy to GitHub Pages** manually from
+   the **Actions** tab after it is on `main`.
+
+The expected address is `https://avidgamefan.github.io/AutoRace/`. Check the
+Actions tab for deployment progress or errors. The workflow installs
+dependencies, runs tests, and uploads the built `dist` directory; neither
+`node_modules` nor `dist` needs to be committed. Its Vite base path is
+`/AutoRace/`; update that path if the repository is renamed or deployed at a
+different URL.
+
 ## Controls
 
 | Action | Keyboard | Standard gamepad |
