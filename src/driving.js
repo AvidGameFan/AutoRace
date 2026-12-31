@@ -1,7 +1,9 @@
+import { surfaceTypes } from './track.js';
+
 export function initialCar(start = { x: 0, z: 15, heading: 0 }) {
   return {
     x: start.x, z: start.z, heading: start.heading, speed: 0,
-    velocityX: 0, velocityZ: 0, gear: 1, onRunoff: false,
+    velocityX: 0, velocityZ: 0, gear: 1, onRunoff: false, surface: null,
     frontSliding: false, rearSliding: false, wallContact: false,
   };
 }
@@ -20,7 +22,8 @@ export function stepCar(car, input, dt) {
   const steer = (input.left - input.right) * (input.sensitivity ?? 1);
   const steeringStrength = Math.min(car.speed / 4, 1) / (1 + car.speed * 0.04);
   const requestedTurn = steer * 1.8 * steeringStrength;
-  const gripScale = car.onRunoff ? 0.7 : 1;
+  const surfaceGrip = surfaceTypes[car.surface]?.grip ?? 1;
+  const gripScale = car.onRunoff ? 0.7 : surfaceGrip;
   const frontGrip = 15.5 * gripScale;
   const corneringLoad = Math.abs(requestedTurn * forwardSpeed);
   const frontGripRatio = corneringLoad > frontGrip ? frontGrip / corneringLoad : 1;
@@ -36,7 +39,7 @@ export function stepCar(car, input, dt) {
   let lateral = car.velocityX * rx + car.velocityZ * rz;
   const acceleration = car.gear === 1 ? 15 : 10.5;
   forward += (input.accelerate * acceleration - forward * 0.22) * dt;
-  const braking = input.brake * 28 * dt;
+  const braking = input.brake * 28 * surfaceGrip * dt;
   forward = Math.sign(forward) * Math.max(0, Math.abs(forward) - braking);
   forward = Math.min(36, forward);
   const lateralCorrection = Math.min(Math.abs(lateral), Math.min(Math.abs(lateral) * 7, rearGrip) * dt);

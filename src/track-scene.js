@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { nearestTrackPoint } from './track.js';
+import { nearestTrackPoint, surfaceTypes } from './track.js';
 
 export function createTrackScene(track) {
   const group = new THREE.Group();
@@ -15,7 +15,10 @@ export function createTrackScene(track) {
   const bark = new THREE.MeshStandardMaterial({ color: 0x7d6951, flatShading: true });
   const foliage = new THREE.MeshStandardMaterial({ color: track.palette?.foliage ?? 0x4f8063, flatShading: true });
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(500, 500), grass);
+  const extent = Math.max(...track.points.map(({ x, z }) => Math.hypot(x, z)));
+  const horizon = Math.max(150, extent + 50);
+  const groundSize = Math.max(500, (horizon + 100) * 2);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(groundSize, groundSize), grass);
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -0.12;
   ground.receiveShadow = true;
@@ -28,14 +31,21 @@ export function createTrackScene(track) {
     return { x: -(next.z - previous.z) / length, z: (next.x - previous.x) / length };
   });
 
-  function strip(inner, outer, height, material) {
+  function strip(inner, outer, height, material, range) {
+    const count = track.points.length;
+    const first = range ? Math.round(range.from * count) : 0;
+    const segments = range ? Math.round(range.to * count) - first : count;
+    const vertices = range ? segments + 1 : count;
     const positions = [];
     const indices = [];
-    for (let i = 0; i < track.points.length; i++) {
+    for (let step = 0; step < vertices; step++) {
+      const i = (first + step) % count;
       const point = track.points[i];
       const normal = normals[i];
       for (const offset of [inner, outer]) positions.push(point.x + normal.x * offset, height, point.z + normal.z * offset);
-      const next = (i + 1) % track.points.length;
+    }
+    for (let i = 0; i < segments; i++) {
+      const next = (i + 1) % vertices;
       indices.push(i * 2, i * 2 + 1, next * 2, i * 2 + 1, next * 2 + 1, next * 2);
     }
     const geometry = new THREE.BufferGeometry();
@@ -52,6 +62,12 @@ export function createTrackScene(track) {
   strip(-track.halfWidth, track.halfWidth, 0, road);
   strip(-track.halfWidth, -track.halfWidth + 0.2, 0.015, white);
   strip(track.halfWidth - 0.2, track.halfWidth, 0.015, white);
+
+  for (const patch of track.surfaces ?? []) {
+    const { color, roughness } = surfaceTypes[patch.type];
+    const material = new THREE.MeshStandardMaterial({ color, roughness, side: THREE.DoubleSide });
+    strip(-track.halfWidth + 0.2, track.halfWidth - 0.2, 0.01, material, patch);
+  }
 
   for (const side of [-1, 1]) {
     const positions = [];
@@ -145,15 +161,32 @@ export function createTrackScene(track) {
     group.add(marker);
   }
 
+  const lakes = track.scenery?.lakes ?? [];
+  if (lakes.length) {
+    const water = new THREE.MeshStandardMaterial({ color: 0x5d93a8, roughness: 0.3 });
+    for (const lake of lakes) {
+      const surface = new THREE.Mesh(new THREE.CircleGeometry(lake.radius, 40), water);
+      surface.rotation.x = -Math.PI / 2;
+      surface.position.set(lake.x, -0.08, lake.z);
+      group.add(surface);
+    }
+  }
+  const isClear = (x, z, margin) => nearestTrackPoint(track, { x, z }).distance >= barrier + margin
+    && lakes.every((lake) => Math.hypot(x - lake.x, z - lake.z) > lake.radius + 2);
+  const indicesIn = ({ from, to }, step) => {
+    const indices = [];
+    for (let i = Math.round(from * track.points.length); i < Math.round(to * track.points.length); i += step) indices.push(i);
+    return indices;
+  };
+  const beside = (i, side, distance) => ({
+    x: track.points[i].x + normals[i].x * distance * side,
+    z: track.points[i].z + normals[i].z * distance * side,
+  });
+
   const trunkGeometry = new THREE.CylinderGeometry(0.45, 0.6, 3, 10);
   const crownGeometry = new THREE.ConeGeometry(3, 6, 10);
-  for (let i = 0; i < track.points.length; i += 12) {
-    const point = track.points[i];
-    const normal = normals[i];
-    const distance = barrier + 7 + (i % 3) * 2;
-    const x = point.x + normal.x * distance;
-    const z = point.z + normal.z * distance;
-    if (nearestTrackPoint(track, { x, z }).distance < barrier + 4) continue;
+  function addTree({ x, z }) {
+    if (!isClear(x, z, 4)) return;
     const trunk = new THREE.Mesh(trunkGeometry, bark);
     trunk.position.set(x, 1.5, z);
     trunk.castShadow = true;
@@ -161,6 +194,68 @@ export function createTrackScene(track) {
     crown.position.set(x, 6, z);
     crown.castShadow = true;
     group.add(trunk, crown);
+  }
+  for (let i = 0; i < track.points.length; i += 12) addTree(beside(i, 1, barrier + 7 + (i % 3) * 2));
+  for (const forest of track.scenery?.forests ?? []) {
+    for (const i of indicesIn(forest, 3)) {
+      for (const side of [-1, 1]) addTree(beside(i, side, barrier + 5 + (i % 4)));
+      addTree(beside(i, i % 2 ? 1 : -1, barrier + 14 + (i % 5)));
+    }
+  }
+
+  const villages = track.scenery?.villages ?? [];
+  if (villages.length) {
+    const walls = new THREE.MeshStandardMaterial({ color: 0xe4d4b4, roughness: 1 });
+    const wallGeometry = new THREE.BoxGeometry(5, 3.5, 5);
+    const roofGeometry = new THREE.ConeGeometry(4.2, 2.6, 4);
+    for (const village of villages) {
+      for (const i of indicesIn(village, 9)) {
+        for (const side of [-1, 1]) {
+          const { x, z } = beside(i, side, barrier + 7);
+          if (!isClear(x, z, 5)) continue;
+          const house = new THREE.Group();
+          house.name = 'house';
+          house.position.set(x, 0, z);
+          house.rotation.y = Math.atan2(normals[i].x, normals[i].z);
+          const body = new THREE.Mesh(wallGeometry, walls);
+          body.position.y = 1.75;
+          body.castShadow = true;
+          const roof = new THREE.Mesh(roofGeometry, curbRed);
+          roof.position.y = 4.8;
+          roof.rotation.y = Math.PI / 4;
+          roof.castShadow = true;
+          house.add(body, roof);
+          group.add(house);
+        }
+      }
+    }
+  }
+
+  const arches = track.scenery?.arches ?? [];
+  if (arches.length) {
+    const stone = new THREE.MeshStandardMaterial({ color: 0x8d8478, roughness: 1 });
+    // High enough for the chase camera to pass underneath.
+    const height = 9;
+    const pillarGeometry = new THREE.BoxGeometry(1.6, height, 2.4);
+    const deckGeometry = new THREE.BoxGeometry(barrier * 2 + 3.6, 1.4, 3);
+    for (const fraction of arches) {
+      const i = Math.round(fraction * track.points.length) % track.points.length;
+      const arch = new THREE.Group();
+      arch.name = 'arch';
+      arch.position.set(track.points[i].x, 0, track.points[i].z);
+      arch.rotation.y = Math.atan2(normals[i].z, -normals[i].x);
+      for (const side of [-1, 1]) {
+        const pillar = new THREE.Mesh(pillarGeometry, stone);
+        pillar.position.set(side * (barrier + 1), height / 2, 0);
+        pillar.castShadow = true;
+        arch.add(pillar);
+      }
+      const deck = new THREE.Mesh(deckGeometry, stone);
+      deck.position.y = height + 0.7;
+      deck.castShadow = true;
+      arch.add(deck);
+      group.add(arch);
+    }
   }
 
   const poleGeometry = new THREE.CylinderGeometry(0.07, 0.07, 3.5, 6);
@@ -171,7 +266,7 @@ export function createTrackScene(track) {
     const side = (i / 32) % 2 < 1 ? 1 : -1;
     const x = point.x + normal.x * (barrier + 2.5) * side;
     const z = point.z + normal.z * (barrier + 2.5) * side;
-    if (nearestTrackPoint(track, { x, z }).distance < barrier + 1.5) continue;
+    if (!isClear(x, z, 1.5)) continue;
     const flag = new THREE.Group();
     flag.position.set(x, 0, z);
     flag.rotation.y = Math.atan2(normal.x, normal.z);
@@ -185,7 +280,7 @@ export function createTrackScene(track) {
 
   for (let i = 0; i < 18; i++) {
     const angle = (i / 18) * Math.PI * 2;
-    const radius = 150 + (i % 3) * 12;
+    const radius = horizon + (i % 3) * 12;
     const hill = new THREE.Mesh(new THREE.ConeGeometry(20 + (i % 4) * 4, 18 + (i % 3) * 5, 7), hillMaterial);
     hill.position.set(Math.sin(angle) * radius, 6, Math.cos(angle) * radius);
     group.add(hill);

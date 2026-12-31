@@ -1,7 +1,7 @@
 # Auto Race
 
-An early browser-based arcade driving game with time trials on Meadow Circuit
-and Highland Circuit.
+An early browser-based arcade driving game with time trials on Meadow,
+Highland, and Grand Tour circuits.
 
 ## Play
 
@@ -72,6 +72,11 @@ the selected circuit.
 - **Meadow Circuit**: three laps around a broad, flowing loop.
 - **Highland Circuit**: two laps with left and right turns, an S-bend, and a
   long straight whose start/finish line sits near its final third.
+- **Grand Tour Circuit**: two laps of a course well over three times Highland's
+  length, with hairpins, chicanes, S-bends, and long straights. It passes
+  lakes, a forest, a village, and stone arches, and has eight checkpoints. Three
+  stretches (two wet, one dirt) reduce cornering and braking grip, so slow down
+  before reaching them. A warning appears while you are on one.
 
 ## Settings and audio
 

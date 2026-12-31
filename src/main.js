@@ -4,7 +4,7 @@ import { createAudio } from './audio.js';
 import { actions, defaults, gamepadOptions, readActions } from './input.js';
 import { displayedSpeed, initialCar, stepCar } from './driving.js';
 import { createCar } from './car.js';
-import { applyTrackLimits, createTrack, trackDefinitions } from './track.js';
+import { applyTrackLimits, createTrack, surfaceTypes, trackDefinitions } from './track.js';
 import { createTrackScene, disposeTrackScene } from './track-scene.js';
 import { advanceRace, createRace, formatRaceState, formatTime, startRace } from './race.js';
 
@@ -318,7 +318,7 @@ sunlight.shadow.camera.bottom = -110;
 sunlight.shadow.camera.near = 1;
 sunlight.shadow.camera.far = 180;
 sunlight.shadow.bias = -0.00025;
-scene.add(sunlight);
+scene.add(sunlight, sunlight.target);
 const camera = new THREE.PerspectiveCamera(56, 1, 0.1, 300);
 let trackScene = createTrackScene(track);
 scene.add(trackScene);
@@ -429,6 +429,13 @@ function frame(time) {
   }
   vehicle.position.set(car.x, 0, car.z);
   vehicle.rotation.y = car.heading;
+  // Keep the shadowed area centred on the car so long circuits have shadows everywhere.
+  sunlight.position.set(car.x - 35, 55, car.z + 25);
+  sunlight.target.position.set(car.x, 0, car.z);
+  const surface = surfaceTypes[car.surface];
+  $('#surface-warning').hidden = !surface;
+  const surfaceMessage = surface ? `${surface.label} — LESS GRIP` : '';
+  if ($('#surface-warning').textContent !== surfaceMessage) $('#surface-warning').textContent = surfaceMessage;
   for (const wheel of wheels) wheel.rotation.x -= car.speed * elapsed / 0.43;
   const desired = new THREE.Vector3(Math.sin(car.heading) * 10, 6.4, Math.cos(car.heading) * 10).add(vehicle.position);
   camera.position.lerp(desired, 1 - Math.exp(-5 * elapsed));

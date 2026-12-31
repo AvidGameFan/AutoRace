@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initialCar, stepCar } from '../src/driving.js';
 import { advanceRace, createRace, formatFinishMessage, formatRaceState, formatTime, startRace } from '../src/race.js';
-import { applyTrackLimits, createTrack, crossedGate, highlandCircuit, meadowCircuit, nearestTrackPoint } from '../src/track.js';
+import { applyTrackLimits, createTrack, crossedGate, grandTourCircuit, highlandCircuit, meadowCircuit, nearestTrackPoint } from '../src/track.js';
 
 const track = createTrack(meadowCircuit);
 
@@ -53,10 +53,11 @@ test('laps require ordered checkpoints, and recovery cannot award a checkpoint',
   assert.equal(race.finishedAt, finishedAt);
 });
 
-for (const definition of [meadowCircuit, highlandCircuit]) {
+for (const definition of [meadowCircuit, highlandCircuit, grandTourCircuit]) {
   test(`${definition.name} counts checkpoints and finish crossings on either side of the runoff`, () => {
     const circuit = createTrack(definition);
     const offset = circuit.halfWidth + circuit.runoffWidth / 2;
+    const lap = circuit.gates.map((_, index) => (index + 1) % circuit.gates.length);
     for (const side of [-1, 1]) {
       const race = createRace(circuit);
       startRace(race, 0);
@@ -69,10 +70,10 @@ for (const definition of [meadowCircuit, highlandCircuit]) {
         advanceRace(race, circuit, ...crossing, ++now);
       };
       pass(0, offset * side);
-      for (const index of [1, 2, 3, 0]) pass(index, 0);
+      for (const index of lap) pass(index, 0);
       assert.equal(race.completedLaps.length, 1);
       assert.equal(race.nextGate, 1);
-      for (const index of [1, 2, 3, 0]) pass(index, offset * side);
+      for (const index of lap) pass(index, offset * side);
       assert.equal(race.completedLaps.length, 2);
       if (circuit.laps === 2) assert.equal(race.status, 'finished');
     }
@@ -352,14 +353,14 @@ test('Highland recovery and ordered checkpoints do not award unintended laps', (
   assert.equal(createRace(circuit).recovery.x, circuit.start.x);
 });
 
-for (const definition of [meadowCircuit, highlandCircuit]) {
+for (const definition of [meadowCircuit, highlandCircuit, grandTourCircuit]) {
   test(`the driving model can complete ${definition.name}`, () => {
     const track = createTrack(definition);
     const car = initialCar(track.start);
     const race = createRace(track);
     startRace(race, 0);
     const dt = 1 / 120;
-    for (let step = 1; step <= 120 * 180 && race.status !== 'finished'; step++) {
+    for (let step = 1; step <= 120 * 420 && race.status !== 'finished'; step++) {
       let closest = 0;
       let distance = Infinity;
       for (let i = 0; i < track.points.length; i++) {
@@ -391,6 +392,24 @@ for (const definition of [meadowCircuit, highlandCircuit]) {
     assert.match(formatFinishMessage(race.completedLaps), /Fastest lap: \d{2}:\d{2}\.\d{2}/);
   });
 }
+
+test('surface patches reduce grip and braking only while the car is on them', () => {
+  const circuit = createTrack(grandTourCircuit);
+  const patch = circuit.surfaces.find(({ type }) => type === 'wet');
+  const at = (fraction) => circuit.points[Math.round(fraction * circuit.points.length)];
+  const drive = (point) => {
+    const car = movingCar({ ...point, heading: 0, speed: 20 });
+    applyTrackLimits(circuit, car, 0);
+    const surface = car.surface;
+    stepCar(car, { accelerate: 0, brake: 1, left: 0, right: 0 }, 0.1);
+    return { surface, speed: car.speed };
+  };
+  const wet = drive(at((patch.from + patch.to) / 2));
+  const dry = drive(at(patch.to + 0.02));
+  assert.equal(wet.surface, 'wet');
+  assert.equal(dry.surface, null);
+  assert.ok(wet.speed > dry.speed);
+});
 
 test('time formatting shows minutes, seconds, and hundredths', () => {
   assert.equal(formatTime(65.43), '01:05.43');

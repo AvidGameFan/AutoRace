@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createTrack, highlandCircuit, meadowCircuit } from '../src/track.js';
+import { createTrack, grandTourCircuit, highlandCircuit, meadowCircuit, nearestTrackPoint } from '../src/track.js';
 import { createTrackScene, disposeTrackScene } from '../src/track-scene.js';
 
 function cross(a, b, c) {
@@ -12,7 +12,7 @@ function intersects(a, b, c, d) {
     && cross(c, d, a) * cross(c, d, b) < -1e-8;
 }
 
-for (const definition of [meadowCircuit, highlandCircuit]) {
+for (const definition of [meadowCircuit, highlandCircuit, grandTourCircuit]) {
   test(`${definition.name} shows checkpoint and finish markings across the runoff`, () => {
     const track = createTrack(definition);
     const scene = createTrackScene(track);
@@ -39,8 +39,8 @@ for (const definition of [meadowCircuit, highlandCircuit]) {
   });
 }
 
-test('Highland road and barrier meshes do not fold or intersect', () => {
-  const track = createTrack(highlandCircuit);
+for (const definition of [highlandCircuit, grandTourCircuit]) test(`${definition.name} road and barrier meshes do not fold or intersect`, () => {
+  const track = createTrack(definition);
   const scene = createTrackScene(track);
   const count = track.points.length;
   const strips = scene.children.filter((object) => object.isMesh
@@ -82,6 +82,19 @@ test('Highland road and barrier meshes do not fold or intersect', () => {
       }
     }
   }
+  disposeTrackScene(scene);
+});
+
+test('Grand Tour scenery stays outside the barriers', () => {
+  const track = createTrack(grandTourCircuit);
+  const barrier = track.halfWidth + track.runoffWidth;
+  for (const lake of track.scenery.lakes) {
+    assert.ok(nearestTrackPoint(track, lake).distance > lake.radius + barrier);
+  }
+  const scene = createTrackScene(track);
+  const houses = scene.children.filter((object) => object.name === 'house');
+  assert.ok(houses.length > 0);
+  for (const house of houses) assert.ok(nearestTrackPoint(track, house.position).distance >= barrier + 5);
   disposeTrackScene(scene);
 });
 

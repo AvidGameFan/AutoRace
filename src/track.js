@@ -31,7 +31,51 @@ export const highlandCircuit = {
   ],
 };
 
-export const trackDefinitions = [meadowCircuit, highlandCircuit];
+// Surface and scenery ranges are fractions of the lap, measured from the first point.
+export const grandTourCircuit = {
+  id: 'grand-tour-circuit',
+  name: 'Grand Tour Circuit',
+  laps: 2,
+  roadWidth: 16,
+  runoffWidth: 5,
+  samples: 896,
+  checkpoints: 8,
+  points: [
+    [60, -200], [100, -200], [140, -200], [185, -192], [220, -165], [235, -125],
+    [235, -85], [232, -55], [212, -35], [212, -12], [235, 8], [240, 40],
+    [242, 90], [238, 140], [225, 180], [195, 205], [150, 205],
+    [105, 180], [60, 204], [15, 178], [-30, 204], [-75, 200],
+    [-120, 190], [-142, 165], [-132, 138], [-100, 128], [-40, 130], [30, 130], [95, 130],
+    [135, 115], [148, 88], [132, 62], [95, 55],
+    [40, 60], [-30, 72], [-80, 62], [-112, 35], [-102, 5], [-65, -8],
+    [0, 0], [70, 0], [125, -10], [155, -40], [155, -82], [128, -110], [80, -116],
+    [25, -96], [-35, -122], [-95, -105], [-140, -60], [-170, -15], [-205, -5],
+    [-238, -30], [-252, -80], [-248, -140], [-225, -185], [-180, -202],
+    [-120, -200], [-60, -200], [0, -200],
+  ],
+  surfaces: [
+    { type: 'wet', from: 0.14, to: 0.19 },
+    { type: 'dirt', from: 0.47, to: 0.55 },
+    { type: 'wet', from: 0.81, to: 0.85 },
+  ],
+  scenery: {
+    forests: [{ from: 0.22, to: 0.36 }],
+    villages: [{ from: 0.6, to: 0.7 }],
+    arches: [0.1, 0.44, 0.58, 0.9],
+    lakes: [{ x: 45, z: -52, radius: 26 }, { x: -185, z: -110, radius: 40 }],
+  },
+};
+
+export const surfaceTypes = {
+  dirt: { label: 'DIRT', grip: 0.65, color: 0x8f6f4c, roughness: 1 },
+  wet: { label: 'WET', grip: 0.55, color: 0x34556b, roughness: 0.25 },
+};
+
+export const trackDefinitions = [meadowCircuit, highlandCircuit, grandTourCircuit];
+
+export function surfaceAt(track, progress) {
+  return track.surfaces?.find(({ from, to }) => progress >= from && progress < to)?.type ?? null;
+}
 
 export function createTrack(definition) {
   const curve = new CatmullRomCurve3(
@@ -39,9 +83,12 @@ export function createTrack(definition) {
     true,
     'centripetal',
   );
-  const count = 256;
+  const count = definition.samples ?? 256;
+  // The default arc-length table is too coarse to space points evenly on long circuits.
+  if (definition.samples) curve.arcLengthDivisions = count * 4;
   const points = curve.getSpacedPoints(count).slice(0, count).map(({ x, z }) => ({ x, z }));
-  const gates = [0, count / 4, count / 2, count * 3 / 4].map((index) => {
+  const gateCount = definition.checkpoints ?? 4;
+  const gates = Array.from({ length: gateCount }, (_, i) => Math.round(i * count / gateCount)).map((index) => {
     const point = points[index];
     const previous = points[(index + count - 1) % count];
     const next = points[(index + 1) % count];
@@ -70,7 +117,7 @@ export function nearestTrackPoint(track, position) {
     const distanceSquared = (position.x - x) ** 2 + (position.z - z) ** 2;
     if (distanceSquared < bestDistanceSquared) {
       bestDistanceSquared = distanceSquared;
-      nearest = { x, z, distance: Math.sqrt(distanceSquared) };
+      nearest = { x, z, distance: Math.sqrt(distanceSquared), progress: (i + t) / track.points.length };
     }
   }
   return nearest;
@@ -79,6 +126,7 @@ export function nearestTrackPoint(track, position) {
 export function applyTrackLimits(track, car, dt) {
   const nearest = nearestTrackPoint(track, car);
   car.onRunoff = nearest.distance > track.halfWidth;
+  car.surface = car.onRunoff ? null : surfaceAt(track, nearest.progress);
   if (car.onRunoff) {
     const slowdown = Math.exp(-0.75 * dt);
     car.velocityX *= slowdown;
