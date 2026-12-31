@@ -37,6 +37,11 @@ yet been implemented or tested.
 
 ## Racing
 
+The minimap in the corner of the driving area shows the circuit with north fixed
+at the top: your car is the orange arrow, the green ring is the next checkpoint
+or finish line, and colored stretches are wet or dirt road. Clear **Show
+minimap** in the garage to hide it.
+
 You must cross the checkpoints in order
 and in the correct direction; pale green lines mark them across the road. The
 markers and finish line extend across the runoff to the barriers, and

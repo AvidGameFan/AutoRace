@@ -4,6 +4,7 @@ import { createAudio } from './audio.js';
 import { actions, defaults, gamepadOptions, readActions } from './input.js';
 import { displayedSpeed, initialCar, stepCar } from './driving.js';
 import { createCar } from './car.js';
+import { createMinimap } from './minimap.js';
 import { applyTrackLimits, createTrack, surfaceTypes, trackDefinitions } from './track.js';
 import { createTrackScene, disposeTrackScene } from './track-scene.js';
 import { advanceRace, createRace, formatRaceState, formatTime, startRace } from './race.js';
@@ -29,6 +30,7 @@ let sensitivity = 100;
 let volume = 60;
 let speedUnit = 'kmh';
 let showDebugHud = false;
+let showMinimap = true;
 let waitForAcceleratorRelease = false;
 
 const audio = createAudio((error) => {
@@ -51,6 +53,7 @@ function loadSettings() {
     if (Number.isFinite(saved?.volume)) volume = Math.max(0, Math.min(100, saved.volume));
     if (saved?.speedUnit === 'mph' || saved?.speedUnit === 'kmh') speedUnit = saved.speedUnit;
     if (typeof saved?.showDebugHud === 'boolean') showDebugHud = saved.showDebugHud;
+    if (typeof saved?.showMinimap === 'boolean') showMinimap = saved.showMinimap;
   } catch (error) {
     $('#audio-status').textContent = `Could not load saved settings: ${error.message}`;
   }
@@ -61,12 +64,15 @@ function loadSettings() {
   $('#speed-unit').value = speedUnit;
   $('#show-debug-hud').checked = showDebugHud;
   $('#debug-hud').hidden = !showDebugHud;
+  $('#show-minimap').checked = showMinimap;
+  // SVG elements have no `hidden` property, so set the attribute.
+  $('#minimap').toggleAttribute('hidden', !showMinimap);
   audio.setVolume(volume / 100);
 }
 
 function saveSettings() {
   try {
-    localStorage.setItem(settingsKey, JSON.stringify({ sensitivity, volume, speedUnit, showDebugHud }));
+    localStorage.setItem(settingsKey, JSON.stringify({ sensitivity, volume, speedUnit, showDebugHud, showMinimap }));
   } catch (error) {
     $('#audio-status').textContent = `Could not save settings: ${error.message}`;
   }
@@ -211,6 +217,11 @@ $('#show-debug-hud').addEventListener('change', (event) => {
   $('#debug-hud').hidden = !showDebugHud;
   saveSettings();
 });
+$('#show-minimap').addEventListener('change', (event) => {
+  showMinimap = event.target.checked;
+  $('#minimap').toggleAttribute('hidden', !showMinimap);
+  saveSettings();
+});
 window.addEventListener('pointerdown', activateAudio, { once: true });
 
 for (const action of ['start', 'restart', 'recover']) {
@@ -327,6 +338,9 @@ scene.add(vehicle);
 $('#track-name').textContent = track.name;
 $('#race-mode').textContent = `${track.laps} LAP TIME TRIAL`;
 
+const minimap = createMinimap($('#minimap'));
+minimap.draw(track);
+
 const trackSelect = $('#track-select');
 for (const definition of trackDefinitions) {
   trackSelect.add(new Option(`${definition.name} — ${definition.laps} laps`, definition.id));
@@ -364,6 +378,7 @@ trackSelect.addEventListener('change', () => {
   pendingActions.clear();
   $('#track-name').textContent = track.name;
   $('#race-mode').textContent = `${track.laps} LAP TIME TRIAL`;
+  minimap.draw(track);
   resetCamera();
 });
 
@@ -441,6 +456,7 @@ function frame(time) {
   camera.position.lerp(desired, 1 - Math.exp(-5 * elapsed));
   camera.lookAt(car.x, 0.9, car.z);
   renderer.render(scene, camera);
+  minimap.update(car, track.gates[race.nextGate]);
   audio.update(car, input, race.status === 'racing');
   $('#speed').textContent = String(displayedSpeed(car.speed, speedUnit));
   $('#speed-label').textContent = speedUnit === 'mph' ? 'MPH' : 'KM/H';
