@@ -33,6 +33,12 @@ h1 { font-size: 30px; } h2 { font-size: 25px; }
 .render-error { position: absolute; inset: 0; padding: 30px; background: #182b36; color: #fff; }
 .game-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; margin-top: 17px; }
 .race-actions { display: flex; gap: 7px; }
+.maximized { overflow: hidden; }
+.maximized .game-panel { position: fixed; inset: 0; z-index: 1; display: flex; flex-direction: column; padding: 8px; border: 0; border-radius: 0; }
+.maximized :is(.game-heading, .track-picker, .sidebar, .game-footer > span:first-child) { display: none; }
+.maximized .viewport { flex: 1; height: auto; min-height: 0; }
+.maximized .game-footer { margin-top: 8px; }
+.maximized .race-actions { margin-left: auto; }
 .primary { background: #e69b61; color: #17252b; border: 1px solid #f3bb84; border-radius: 5px; padding: 8px 14px; cursor: pointer; font-size: 12px; font-weight: 700; }
 .primary:hover:not(:disabled), .secondary:hover:not(:disabled) { filter: brightness(1.14); }
 .sidebar { padding: 25px; align-self: start; }

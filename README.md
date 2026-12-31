@@ -5,8 +5,14 @@ and Highland Circuit. See [PLAN.md](PLAN.md) for planned milestones.
 
 ## Run
 
-Install Node.js 20.19+ (within the 20.x series) or 22.12+. In a terminal
-opened in the project directory, run:
+Install Node.js 20.19+ (within the 20.x series) or 22.12+.
+
+On Windows, double-click `launch.bat` to install dependencies if needed, start
+the game, and open it in your browser. Keep the window open while you play;
+press Ctrl+C or close it to stop the server. If the lockfile changes, run
+`npm ci` again from the project directory.
+
+Alternatively, in a terminal opened in the project directory, run:
 
 ```sh
 npm ci
@@ -75,7 +81,9 @@ the car and reduces grip. Barriers stop outward motion, including a sideways
 slide, while allowing the car to move along the barrier.
 
 The on-screen Start, Restart, and Recover buttons provide mouse-accessible race
-controls. After using a selector, click or tab to the driving area to use the
+controls. **Maximize** expands the driving area to fill the browser window while
+keeping those buttons visible; press Esc or select **Exit maximized** to return.
+Exit the maximized view to change circuits or settings.  After using a selector, click or tab to the driving area to use the
 keyboard; the race buttons also return focus there. Speed units (km/h or mph),
 steering sensitivity, and audio volume are adjustable in the garage and saved
 in browser storage. Audio

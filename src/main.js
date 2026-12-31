@@ -222,6 +222,23 @@ for (const action of ['start', 'restart', 'recover']) {
   });
 }
 
+function setMaximized(maximized) {
+  document.body.classList.toggle('maximized', maximized);
+  $('#maximize').textContent = maximized ? 'Exit maximized (Esc)' : 'Maximize';
+  // The controls panel is hidden while maximized, so abandon any pending key assignment.
+  if (maximized && capturing) {
+    capturing = null;
+    showBindingStatus('Key assignment cancelled.');
+    renderBindings(activePad(connectedPads()));
+  }
+  $('#viewport').focus({ preventScroll: true });
+}
+
+$('#maximize').addEventListener('click', () => {
+  audio.interfaceSound();
+  setMaximized(!document.body.classList.contains('maximized'));
+});
+
 window.addEventListener('keydown', (event) => {
   activateAudio();
   if (capturing) {
@@ -235,6 +252,11 @@ window.addEventListener('keydown', (event) => {
     }
     capturing = null;
     renderBindings(activePad(connectedPads()));
+    return;
+  }
+  if (event.code === 'Escape' && document.body.classList.contains('maximized')) {
+    event.preventDefault();
+    setMaximized(false);
     return;
   }
   if (event.target instanceof HTMLElement && event.target.closest('button, select, input')) return;
@@ -421,7 +443,10 @@ function frame(time) {
   $('#lap').textContent = `${Math.min(race.completedLaps.length + 1, track.laps)} / ${track.laps}`;
   const endTime = race.finishedAt ?? time / 1000;
   $('#elapsed').textContent = formatTime(race.startedAt === null ? 0 : endTime - race.startedAt);
-  const stateMessage = formatRaceState(race);
+  const exitHint = race.status === 'finished' && document.body.classList.contains('maximized')
+    ? ' · Press Esc to return to the full view'
+    : '';
+  const stateMessage = formatRaceState(race) + exitHint;
   if ($('#race-state').textContent !== stateMessage) $('#race-state').textContent = stateMessage;
   $('#start').disabled = race.status !== 'ready';
   trackSelect.disabled = race.status === 'racing';
