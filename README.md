@@ -1,9 +1,91 @@
 # Auto Race
 
 An early browser-based arcade driving game with time trials on Meadow Circuit
-and Highland Circuit. See [PLAN.md](PLAN.md) for planned milestones.
+and Highland Circuit.
 
-## Run
+## Play
+
+**[Play Auto Race in your browser](https://avidgamefan.github.io/AutoRace/)** —
+nothing to install.
+
+Choose a circuit, then accelerate (or select **Start**) to start the timer.
+Cross the start line and complete the laps.
+
+## Controls
+
+| Action | Keyboard | Standard gamepad |
+| --- | --- | --- |
+| Steer | A / D | Left stick |
+| Accelerate | W | Right trigger |
+| Brake | S | Left trigger |
+| Restart | R | Start |
+| Recover | Space | Select / Back |
+
+The on-screen Start, Restart, and Recover buttons provide mouse-accessible race
+controls. **Maximize** expands the driving area to fill the browser window while
+keeping those buttons visible; press Esc or select **Exit maximized** to return.
+Exit the maximized view to change circuits or settings. After using a selector,
+click or tab to the driving area to use the keyboard; the race buttons also
+return focus there.
+
+Use the controls panel to remap individual keys, gamepad buttons, and
+positive or negative axis directions. Connect a gamepad and press a button if
+it is not immediately detected, then select the desired gamepad in the panel.
+Non-standard controllers may need their bindings configured manually. Browser
+and hardware compatibility varies; wheel support and force feedback have not
+yet been implemented or tested.
+
+## Racing
+
+You must cross the checkpoints in order
+and in the correct direction; pale green lines mark them across the road. The
+markers and finish line extend across the runoff to the barriers, and
+crossings there count too. If a checkpoint is missed, the finish-line message
+identifies it; use Recover to return to the last valid checkpoint. The timer
+continues if the browser tab loses focus. Lap times run from one
+start/finish crossing to the next; after the race, the fastest lap is shown
+with the results.
+
+Recovery stops the car at the last valid checkpoint, or at the starting
+position if none has been crossed; it does not advance race progress. Restart
+clears the run and returns to the starting position.
+
+## Driving tips
+
+The car shifts automatically between two gears. Brake before a bend: braking
+while turning hard can make the rear slide, and taking a corner too quickly
+can also overwhelm the front tires. Ease off the steering and release the brake
+to settle a slide; slow down before entering the next bend. This is an arcade
+approximation, not a full tire simulation. The HUD shows the current gear.
+Enable **Show debug HUD** in the garage to see grip and slip information in a
+separate display; it is off by default.
+
+The sandy runoff slows the car and reduces grip. Barriers stop outward motion,
+including a sideways slide, while allowing the car to move along the barrier.
+
+## Tracks
+
+Choose a circuit before starting or after finishing. To change circuits during
+a run, restart first; the selector is disabled while racing. Restart retains
+the selected circuit.
+
+- **Meadow Circuit**: three laps around a broad, flowing loop.
+- **Highland Circuit**: two laps with left and right turns, an S-bend, and a
+  long straight whose start/finish line sits near its final third.
+
+## Settings and audio
+
+Speed units (km/h or mph), steering sensitivity, and audio volume are
+adjustable in the garage. Settings and control bindings are saved in browser
+storage when available. Audio is synthesized by the browser and becomes
+available after the first interaction; it includes a gear-sensitive engine
+tone, tire-slip noise, barrier impacts, and interface cues.
+
+## Development
+
+See [PLAN.md](PLAN.md) for planned milestones.
+
+### Running locally
 
 Install Node.js 20.19+ (within the 20.x series) or 22.12+.
 
@@ -27,7 +109,7 @@ Run `npm test` for automated tests. Run `npm run build`, then `npm run preview`
 to serve the production build locally. Open the address printed by the preview
 server rather than opening `dist/index.html` directly.
 
-## Publish to GitHub Pages
+### Publish to GitHub Pages
 
 The GitHub Actions workflow builds and deploys the game on pushes to `main`.
 To enable it:
@@ -44,74 +126,13 @@ dependencies, runs tests, and uploads the built `dist` directory; neither
 `/AutoRace/`; update that path if the repository is renamed or deployed at a
 different URL.
 
-## Controls
-
-| Action | Keyboard | Standard gamepad |
-| --- | --- | --- |
-| Steer | A / D | Left stick |
-| Accelerate | W | Right trigger |
-| Brake | S | Left trigger |
-| Restart | R | Start |
-| Recover | Space | Select / Back |
-
-Use the controls panel to remap individual keys, gamepad buttons, and
-positive or negative axis directions. Settings are saved in browser storage
-when available. Accelerate to start the timer, then cross the start line and
-complete the selected circuit's laps. You must cross the checkpoints in order
-and in the correct direction; pale green lines mark them across the road. The
-markers and finish line extend across the runoff to the barriers, and
-crossings there count too. If a checkpoint is missed, the finish-line message
-identifies it; use Recover to return to the last valid checkpoint. The timer
-continues if the browser tab loses focus. Lap times run from one
-start/finish crossing to the next; after the race, the fastest lap is shown
-with the results.
-
-The car shifts automatically between two gears. Brake before a bend: braking
-while turning hard can make the rear slide, and taking a corner too quickly
-can also overwhelm the front tires. Ease off the steering and release the brake
-to settle a slide; slow down before entering the next bend. This is an arcade
-approximation, not a full tire simulation. The HUD shows the current gear.
-Enable **Show debug HUD** in the garage to see grip and slip information in a
-separate display; it is off by default.
-
-Recovery stops the car at the last valid checkpoint, or at the starting
-position if none has been crossed; it does not advance race progress. Restart
-clears the run and returns to the starting position. The sandy runoff slows
-the car and reduces grip. Barriers stop outward motion, including a sideways
-slide, while allowing the car to move along the barrier.
-
-The on-screen Start, Restart, and Recover buttons provide mouse-accessible race
-controls. **Maximize** expands the driving area to fill the browser window while
-keeping those buttons visible; press Esc or select **Exit maximized** to return.
-Exit the maximized view to change circuits or settings.  After using a selector, click or tab to the driving area to use the
-keyboard; the race buttons also return focus there. Speed units (km/h or mph),
-steering sensitivity, and audio volume are adjustable in the garage and saved
-in browser storage. Audio
-is synthesized by the browser and becomes available after the first interaction;
-it includes a gear-sensitive engine tone, tire-slip noise, barrier impacts, and
-interface cues. The scene uses
-soft directional shadows, roadside curbing, and a muted low-poly landscape.
-
-Connect a gamepad and press a button if it is not immediately detected. Select
-the desired gamepad in the panel. Non-standard controllers may need their
-bindings configured manually. Browser and hardware compatibility varies; wheel
-support and force feedback have not yet been implemented or tested.
-
-## Tracks
-
-Choose a circuit before starting or after finishing. To change circuits during
-a run, restart first; the selector is disabled while racing. Restart retains
-the selected circuit.
-
-- **Meadow Circuit**: three laps around a broad, flowing loop.
-- **Highland Circuit**: two laps with left and right turns, an S-bend, and a
-  long straight whose start/finish line sits near its final third.
+### Track definitions
 
 The circuits are generated from definitions in `src/track.js`: their control
 points, road and runoff widths, and lap counts. Rendering, collision,
 checkpoints, and recovery use the resulting track data.
 
-## Dependencies and licenses
+### Dependencies and licenses
 
 Three.js and Vite are MIT-licensed. The dependencies installed on Windows for
 this prototype use MIT, ISC, or BSD-3-Clause licenses. See `node_modules` and
